@@ -76,6 +76,78 @@ const InfoModal = ({ title, onClose, children }: { title: string, onClose: () =>
     </div>
 );
 
+// --- About / Help Modal ---
+export const AboutModal = ({ onClose, language }: { onClose: () => void, language: Language }) => {
+    const t = translations[language];
+    const PHONE = '0993550504';
+    const TELEGRAM_GROUP = 'https://t.me/+7SxvEqsVjFM0Yjc8';
+    const TELEGRAM_CHANNEL = 'https://t.me/tumbi_conmart';
+    const WEBSITE = 'https://tumbi.app/';
+
+    return (
+        <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+            <div className="bg-white dark:bg-dark-card w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl relative animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
+                <header className="bg-tumbi-500 p-4 flex justify-between items-center text-white flex-shrink-0">
+                    <div className="flex items-center space-x-2">
+                        <TumbiLogo className="w-7 h-7" color="white" />
+                        <h2 className="font-bold text-lg">{t.aboutTitle}</h2>
+                    </div>
+                    <button onClick={onClose} className="p-1 hover:bg-white/20 rounded-full transition-colors"><XIcon className="w-6 h-6" /></button>
+                </header>
+                <div className="p-6 overflow-y-auto space-y-5">
+                    <p className="text-sm text-gray-700 dark:text-dark-subtext leading-relaxed">{t.aboutTagline}</p>
+                    <p className="text-sm text-gray-700 dark:text-dark-subtext leading-relaxed">{t.aboutCta}</p>
+                    <p className="text-sm font-bold text-tumbi-600 dark:text-tumbi-400">{t.aboutGrow}</p>
+
+                    <div className="border-t border-gray-100 dark:border-dark-border pt-5 space-y-3">
+                        <h3 className="font-bold text-xs uppercase text-gray-400 flex items-center gap-2"><HelpCircleIcon className="w-4 h-4" />{t.aboutHelp}</h3>
+                        <a href={`tel:${PHONE}`} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-dark-bg rounded-xl border border-gray-100 dark:border-dark-border hover:border-tumbi-300 transition-colors group">
+                            <div className="flex items-center space-x-3">
+                                <div className="w-10 h-10 bg-tumbi-100 dark:bg-tumbi-900/30 rounded-lg flex items-center justify-center text-tumbi-600 dark:text-tumbi-400 flex-shrink-0"><PhoneIcon className="w-5 h-5" /></div>
+                                <div>
+                                    <p className="text-xs text-gray-400">{t.aboutCall}</p>
+                                    <p className="font-bold text-gray-900 dark:text-dark-text">{PHONE}</p>
+                                </div>
+                            </div>
+                            <ChevronRightIcon className="w-5 h-5 text-gray-300 group-hover:text-tumbi-500 transition-colors" />
+                        </a>
+                        <a href={TELEGRAM_GROUP} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between p-4 bg-gray-50 dark:bg-dark-bg rounded-xl border border-gray-100 dark:border-dark-border hover:border-tumbi-300 transition-colors group">
+                            <div className="flex items-center space-x-3">
+                                <div className="w-10 h-10 bg-sky-100 dark:bg-sky-900/30 rounded-lg flex items-center justify-center text-sky-600 dark:text-sky-400 flex-shrink-0"><MessageCircleIcon className="w-5 h-5" /></div>
+                                <div>
+                                    <p className="text-xs text-gray-400">{t.aboutTelegramGroup}</p>
+                                    <p className="font-bold text-gray-900 dark:text-dark-text text-sm">t.me/+7SxvEqsVjFM0Yjc8</p>
+                                </div>
+                            </div>
+                            <ChevronRightIcon className="w-5 h-5 text-gray-300 group-hover:text-tumbi-500 transition-colors" />
+                        </a>
+                        <a href={TELEGRAM_CHANNEL} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between p-4 bg-gray-50 dark:bg-dark-bg rounded-xl border border-gray-100 dark:border-dark-border hover:border-tumbi-300 transition-colors group">
+                            <div className="flex items-center space-x-3">
+                                <div className="w-10 h-10 bg-sky-100 dark:bg-sky-900/30 rounded-lg flex items-center justify-center text-sky-600 dark:text-sky-400 flex-shrink-0"><MessageCircleIcon className="w-5 h-5" /></div>
+                                <div>
+                                    <p className="text-xs text-gray-400">{t.aboutTelegramChannel}</p>
+                                    <p className="font-bold text-gray-900 dark:text-dark-text text-sm">t.me/tumbi_conmart</p>
+                                </div>
+                            </div>
+                            <ChevronRightIcon className="w-5 h-5 text-gray-300 group-hover:text-tumbi-500 transition-colors" />
+                        </a>
+                        <a href={WEBSITE} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between p-4 bg-gray-50 dark:bg-dark-bg rounded-xl border border-gray-100 dark:border-dark-border hover:border-tumbi-300 transition-colors group">
+                            <div className="flex items-center space-x-3">
+                                <div className="w-10 h-10 bg-tumbi-100 dark:bg-tumbi-900/30 rounded-lg flex items-center justify-center text-tumbi-600 dark:text-tumbi-400 flex-shrink-0"><TumbiLogo className="w-5 h-5" color="currentColor" /></div>
+                                <div>
+                                    <p className="text-xs text-gray-400">{t.aboutVisitWebsite}</p>
+                                    <p className="font-bold text-gray-900 dark:text-dark-text text-sm">tumbi.app</p>
+                                </div>
+                            </div>
+                            <ChevronRightIcon className="w-5 h-5 text-gray-300 group-hover:text-tumbi-500 transition-colors" />
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
 // --- Maintenance / Landing View ---
 export const MaintenanceView = ({ onRetry, language }: { onRetry: () => void, language: Language }) => {
     const t = translations[language];
@@ -616,7 +688,7 @@ export const MessagesView = ({ user, onOpenChat, onUnreadCountChange, language }
 };
 
 // --- Profile View ---
-export const ProfileView = ({ user, listings, onLogout, onOpenListing, onEditListing, onDeleteListing, onEditProfile, language }: { user: User, listings: Listing[], onLogout: () => void, onOpenListing: (id: string) => void, onEditListing: (listing: Listing) => void, onDeleteListing: (id: string) => void, onEditProfile: () => void, language: Language }) => {
+export const ProfileView = ({ user, listings, onLogout, onOpenListing, onEditListing, onDeleteListing, onEditProfile, onOpenAbout, language }: { user: User, listings: Listing[], onLogout: () => void, onOpenListing: (id: string) => void, onEditListing: (listing: Listing) => void, onDeleteListing: (id: string) => void, onEditProfile: () => void, onOpenAbout: () => void, language: Language }) => {
     const [subPage, setSubPage] = useState<'main' | 'my-listings'>('main');
     const [userListings, setUserListings] = useState<Listing[]>([]);
     const t = translations[language];
@@ -655,6 +727,7 @@ export const ProfileView = ({ user, listings, onLogout, onOpenListing, onEditLis
             <div className="space-y-2">
                 <button onClick={() => setSubPage('my-listings')} className="w-full flex items-center justify-between p-4 bg-white dark:bg-dark-card rounded-lg border font-medium text-gray-700 dark:text-dark-text"><span>{user?.isAdmin ? t.allAds : t.myAds}</span><ChevronRightIcon className="w-5 h-5 opacity-30" /></button>
                 <button onClick={onEditProfile} className="w-full flex items-center justify-between p-4 bg-white dark:bg-dark-card rounded-lg border font-medium text-gray-700 dark:text-dark-text"><span>{t.editProfile}</span><ChevronRightIcon className="w-5 h-5 opacity-30" /></button>
+                <button onClick={onOpenAbout} className="w-full flex items-center justify-between p-4 bg-white dark:bg-dark-card rounded-lg border font-medium text-gray-700 dark:text-dark-text"><span className="flex items-center gap-2"><HelpCircleIcon className="w-5 h-5 text-tumbi-600" />{t.aboutHelp}</span><ChevronRightIcon className="w-5 h-5 opacity-30" /></button>
                 <button onClick={onLogout} className="w-full flex items-center p-4 bg-white dark:bg-dark-card rounded-lg border text-red-600 font-bold">{t.logout}</button>
             </div>
         </div>
@@ -715,6 +788,7 @@ export const DetailView = ({ listing, onBack, isSaved, onToggleSave, user, onEdi
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
     const [touchStart, setTouchStart] = useState<number | null>(null);
     const [touchEnd, setTouchEnd] = useState<number | null>(null);
+    const [loadedImages, setLoadedImages] = useState<Set<number>>(new Set());
     const t = translations[language];
 
     if (!listing) return <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"><RefreshCwIcon className="w-10 h-10 text-white animate-spin" /></div>;
@@ -722,6 +796,20 @@ export const DetailView = ({ listing, onBack, isSaved, onToggleSave, user, onEdi
     const isOwner = user && String(user.id) === listing.sellerId;
     const imageUrls = Array.isArray(listing.imageUrls) ? listing.imageUrls : [];
     const { mainLabel, subLabel } = getCategoryLabel(listing.mainCategory, listing.subCategory, language);
+
+    // Preload adjacent images so swiping is instant
+    useEffect(() => {
+        if (imageUrls.length <= 1) return;
+        const nextIdx = (currentImageIndex + 1) % imageUrls.length;
+        const prevIdx = (currentImageIndex - 1 + imageUrls.length) % imageUrls.length;
+        [nextIdx, prevIdx].forEach(idx => {
+            if (!loadedImages.has(idx)) {
+                const img = new Image();
+                img.src = imageUrls[idx];
+                img.onload = () => setLoadedImages(prev => new Set(prev).add(idx));
+            }
+        });
+    }, [currentImageIndex, imageUrls, loadedImages]);
 
     // Swipe Logic
     const minSwipeDistance = 50;
@@ -773,7 +861,31 @@ export const DetailView = ({ listing, onBack, isSaved, onToggleSave, user, onEdi
                 <div className="w-full md:w-3/5 h-[40vh] md:h-auto bg-black flex items-center justify-center relative group select-none"
                     onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
                     
-                    <img src={imageUrls[currentImageIndex]} alt={listing.title} className="max-h-full max-w-full object-contain" draggable="false" />
+                    {/* Color/Blur placeholder shown while image loads */}
+                    {!loadedImages.has(currentImageIndex) && (
+                        <div className="absolute inset-0 flex items-center justify-center">
+                            <div className="w-full h-full bg-gradient-to-br from-tumbi-900/60 via-tumbi-800/40 to-gray-900/60 animate-pulse"></div>
+                            <RefreshCwIcon className="w-8 h-8 text-white/60 animate-spin absolute" />
+                        </div>
+                    )}
+                    <img 
+                        src={imageUrls[currentImageIndex]} 
+                        alt={listing.title} 
+                        className={`max-h-full max-w-full object-contain transition-opacity duration-300 ${loadedImages.has(currentImageIndex) ? 'opacity-100' : 'opacity-0'}`} 
+                        draggable="false"
+                        onLoad={() => setLoadedImages(prev => new Set(prev).add(currentImageIndex))}
+                    />
+                    
+                    {/* Preloaded adjacent image shown as blurry preview behind current */}
+                    {imageUrls.length > 1 && !loadedImages.has(currentImageIndex) && (
+                        <img 
+                            src={imageUrls[(currentImageIndex + 1) % imageUrls.length]} 
+                            alt="" 
+                            className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-40"
+                            draggable="false"
+                            aria-hidden="true"
+                        />
+                    )}
                     
                     {/* PC Navigation Buttons */}
                     {imageUrls.length > 1 && (

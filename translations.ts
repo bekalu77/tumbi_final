@@ -89,7 +89,17 @@ export const translations = {
     installIosSubtitle: 'Tap the Share button, then "Add to Home Screen"',
     installIosShare: 'Share',
     installIosAdd: 'Add to Home Screen',
-    installDismiss: 'Not now'
+    installDismiss: 'Not now',
+    aboutTitle: 'About Tumbi',
+    aboutHelp: 'Help & Support',
+    aboutTagline: 'Discover, compare, and connect with trusted construction material suppliers and skilled service providers through one powerful digital platform.',
+    aboutCta: 'Download the app now (APK attached) and explore: 🌐 tumbi.app',
+    aboutGrow: 'Grow your business or find the best construction material and services today!',
+    aboutCall: 'Call us',
+    aboutTelegramGroup: 'Telegram Group',
+    aboutTelegramChannel: 'Telegram Channel',
+    aboutVisitWebsite: 'Visit Website',
+    aboutLoggedOutPrompt: 'Login to post listings, save items, and chat with vendors.'
   },
   am: {
     appName: 'ቱምቢ',
@@ -178,6 +188,16 @@ export const translations = {
     installIosSubtitle: 'የ Share ቁልፍን ይጫኑ፣ ከዚያ "Add to Home Screen" ይምረጡ',
     installIosShare: 'Share',
     installIosAdd: 'Add to Home Screen',
-    installDismiss: 'አሁን አይደለም'
+    installDismiss: 'አሁን አይደለም',
+    aboutTitle: 'ስለ ቱምቢ',
+    aboutHelp: 'እርዳታ እና ድጋፍ',
+    aboutTagline: 'በአንድ የዲጂታል መድረክ የግንባታ እቃ አቅራቢዎችንና ባለሞያ አገልግሎት ሰጪዎችን ያግኙ፣ ያዎዳድሩ ::',
+    aboutCta: 'አሁኑን ለመመዝገብ እና አቅራቢዎችን ለማየት : 🌐 https://tumbi.app/',
+    aboutGrow: 'የኮንስትራክሽን ዕቃዎችን ወይም አገልግሎትዎን ይለጥፉ ወይም የግንባታ አገልግሎትና ማቴሪያል አቅራቢዎችን ዛሬዉኑ ያግኙ !',
+    aboutCall: 'ይደውሉልን',
+    aboutTelegramGroup: 'የቴሌግራም ቡድን',
+    aboutTelegramChannel: 'የቴሌግራም ቻናል',
+    aboutVisitWebsite: 'ድረ ገጽን ይጎብኙ',
+    aboutLoggedOutPrompt: 'ማስታወቂያ ለመለጠፍ፣ ነገሮችን ለማስቀመጥ እና ከሻጮች ጋር ለመወያየት ይግቡ።'
   }
 };

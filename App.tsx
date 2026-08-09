@@ -2,8 +2,8 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { getCategories, getSubCategories, getCities } from './constants';
 import { Listing, ViewState, User, ChatSession } from './types';
-import { ListingCard, AddListingForm, DetailView, SavedView, MessagesView, ProfileView, AuthModal, ChatConversationView, EditProfileModal, VendorProfileView, MaintenanceView } from './components/Components';
-import { SearchIcon, PlusIcon, HomeIcon, UserIcon, MessageCircleIcon, SaveIcon, RefreshCwIcon, XIcon, DownloadIcon, ShareIcon, TumbiLogo } from './components/Icons';
+import { ListingCard, AddListingForm, DetailView, SavedView, MessagesView, ProfileView, AuthModal, ChatConversationView, EditProfileModal, VendorProfileView, MaintenanceView, AboutModal } from './components/Components';
+import { SearchIcon, PlusIcon, HomeIcon, UserIcon, MessageCircleIcon, SaveIcon, RefreshCwIcon, XIcon, DownloadIcon, ShareIcon, TumbiLogo, HelpCircleIcon } from './components/Icons';
 import LanguageToggle from './components/LanguageToggle';
 import { translations, Language } from './translations';
 import { App as CapApp } from '@capacitor/app';
@@ -24,6 +24,7 @@ export default function App() {
   const [isUserLoading, setIsUserLoading] = useState(true);
   const [language, setLanguage] = useState<Language>('am');
   const [showEditProfile, setShowEditProfile] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstallable, setIsInstallable] = useState(false);
@@ -301,6 +302,7 @@ export default function App() {
     const backButtonHandler = CapApp.addListener('backButton', () => {
       if (showAuth) { setShowAuth(false); return; }
       if (showEditProfile) { setShowEditProfile(false); return; }
+      if (showAbout) { setShowAbout(false); return; }
       if (viewState === 'chat-conversation') setViewState('messages');
       else if (viewState === 'vendor-profile') setViewState('details');
       else if (viewState === 'details') closeListing();
@@ -312,7 +314,7 @@ export default function App() {
       }
     });
     return () => { backButtonHandler.then(h => h.remove()); };
-  }, [viewState, showAuth, showEditProfile]);
+  }, [viewState, showAuth, showEditProfile, showAbout]);
 
   const toggleLanguage = () => {
     setLanguage(prev => {
@@ -431,6 +433,7 @@ export default function App() {
     <div className={`min-h-screen bg-gray-50 dark:bg-dark-bg pb-24 transition-colors duration-300`}>
         {showAuth && <AuthModal onClose={() => setShowAuth(false)} onAuthSuccess={handleAuthSuccess} language={language} />}
         {showEditProfile && user && <EditProfileModal user={user} onClose={() => setShowEditProfile(false)} onSave={handleSaveProfile} language={language} />}
+        {showAbout && <AboutModal onClose={() => setShowAbout(false)} language={language} />}
         {viewState === 'chat-conversation' && activeChat && user && <ChatConversationView session={activeChat} user={user} onBack={() => setViewState('messages')} language={language} />}
         {viewState === 'details' && selectedListingId && <DetailView listing={listings.find(l => String(l.id) === String(selectedListingId)) || null} onBack={closeListing} isSaved={savedListingIds.has(selectedListingId)} onToggleSave={toggleSave} user={user} onEdit={(l) => { setEditingListing(l); setViewState('edit'); }} onChat={(l) => {
              const token = localStorage.getItem('token');
@@ -449,7 +452,10 @@ export default function App() {
             <div className="max-w-6xl mx-auto px-4 py-3">
                 <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center space-x-2 text-white cursor-pointer" onClick={resetAllFilters}><TumbiLogo className="w-8 h-8" color="white" /><h1 className="text-xl font-bold tracking-tight uppercase">{t.appName}</h1></div>
-                    <LanguageToggle language={language} toggle={toggleLanguage} />
+                    <div className="flex items-center space-x-2">
+                        <button onClick={() => setShowAbout(true)} className="p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-full transition-colors" aria-label={t.aboutHelp}><HelpCircleIcon className="w-5 h-5" /></button>
+                        <LanguageToggle language={language} toggle={toggleLanguage} />
+                    </div>
                 </div>
                 <div className="relative w-full mb-3">
                     <input type="text" placeholder={t.searchPlaceholder} className="w-full h-10 pl-4 pr-10 rounded-lg bg-white dark:bg-dark-bg text-gray-900 dark:text-dark-text outline-none focus:ring-2 focus:ring-tumbi-700 shadow-sm text-sm" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleApplyFilters()} />
@@ -528,7 +534,7 @@ export default function App() {
             )}
             {viewState === 'saved' && user && <SavedView listings={listings} savedIds={savedListingIds} onOpen={openListing} onToggleSave={toggleSave} language={language} />}
             {viewState === 'messages' && user && <MessagesView user={user} onOpenChat={(session) => { setActiveChat(session); setViewState('chat-conversation'); }} onUnreadCountChange={setTotalUnreadMessages} language={language} />}
-            {viewState === 'profile' && user && <ProfileView user={user} listings={listings} onLogout={handleLogout} onOpenListing={openListing} onEditListing={(l) => { setEditingListing(l); setViewState('edit'); }} onDeleteListing={(id) => { fetch(`${API_URL}/api/listings/${id}`, { method: 'DELETE', headers: { 'x-access-token': localStorage.getItem('token') || '' }}).then(() => handleRefresh())}} onEditProfile={() => setShowEditProfile(true)} language={language} />}
+            {viewState === 'profile' && user && <ProfileView user={user} listings={listings} onLogout={handleLogout} onOpenListing={openListing} onEditListing={(l) => { setEditingListing(l); setViewState('edit'); }} onDeleteListing={(id) => { fetch(`${API_URL}/api/listings/${id}`, { method: 'DELETE', headers: { 'x-access-token': localStorage.getItem('token') || '' }}).then(() => handleRefresh())}} onEditProfile={() => setShowEditProfile(true)} onOpenAbout={() => setShowAbout(true)} language={language} />}
         </main>
 
         <nav className="fixed bottom-0 left-0 right-0 bg-white dark:bg-dark-card border-t border-gray-200 dark:border-dark-border z-30 pb-safe shadow-[0_-4px_10px_rgba(0,0,0,0.05)]">
