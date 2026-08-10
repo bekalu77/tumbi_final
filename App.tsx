@@ -10,11 +10,7 @@ import { App as CapApp } from '@capacitor/app';
 
 // Ensure API_URL is strictly from environment or local dev
 const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-const API_URL = import.meta.env.VITE_API_URL || (isLocal ? "http://localhost:8787" : "");
-
-if (!API_URL && !isLocal) {
-    console.error("CRITICAL: VITE_API_URL environment variable is not set!");
-}
+const API_URL = import.meta.env.VITE_API_URL || (isLocal ? "http://localhost:8787" : "https://tumbi-backend.bekalu77.workers.dev");
 
 const PAGE_SIZE = 12;
 
@@ -91,6 +87,7 @@ export default function App() {
     setViewState('details');
     let targetId = idOrSlug;
     if (isNaN(Number(idOrSlug))) {
+        // Resolve slug to ID via backend share endpoint
         try {
             const res = await fetch(`${API_URL}/api/share/${idOrSlug}`);
             if (res.ok) {
@@ -98,12 +95,41 @@ export default function App() {
                 targetId = data.id;
             }
         } catch (e) { console.error("Slug resolution failed", e); }
+
+        // Try to find the listing in the already-loaded list by shareSlug first
+        const localMatch = listings.find(l => l.shareSlug === idOrSlug);
+        if (localMatch) {
+            setSelectedListingId(String(localMatch.id));
+            if (pushState) {
+                window.history.pushState({ listingId: idOrSlug }, '', `${window.location.origin}${window.location.pathname}?listing=${idOrSlug}`);
+            }
+            // Refresh in background without blocking UI
+            fetch(`${API_URL}/api/listings/${localMatch.id}`, { cache: 'no-store' })
+                .then(r => r.ok ? r.json() : null)
+                .then(data => { if (data) setListings(prev => prev.map(l => String(l.id) === String(data.id) ? { ...l, ...data } : l)); })
+                .catch(() => {});
+            return;
+        }
     }
+
     setSelectedListingId(targetId.toString()); 
     if (pushState) {
         const newUrl = `${window.location.origin}${window.location.pathname}?listing=${idOrSlug}`;
         window.history.pushState({ listingId: idOrSlug }, '', newUrl);
     }
+
+    // If listing is already loaded locally, show it instantly
+    const cached = listings.find(l => String(l.id) === String(targetId));
+    if (cached) {
+        // Refresh in background without blocking UI
+        fetch(`${API_URL}/api/listings/${targetId}`, { cache: 'no-store' })
+            .then(r => r.ok ? r.json() : null)
+            .then(data => { if (data) setListings(prev => prev.map(l => String(l.id) === String(data.id) ? { ...l, ...data } : l)); })
+            .catch(() => {});
+        return;
+    }
+
+    // Only fetch for listings not already in the list (e.g., external shared links)
     try {
         const response = await fetch(`${API_URL}/api/listings/${targetId}`, { cache: 'no-store' });
         if (response.ok) {
