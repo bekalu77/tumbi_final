@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tumbi-cache-v4';
+const CACHE_NAME = 'tumbi-cache-v5';
 const APP_SHELL = [
   './',
   './index.html',
@@ -37,12 +37,20 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Only intercept same-origin requests.
+  // Cross-origin requests (e.g. R2 image URLs) must go directly to the network
+  // because the service worker's fetch() enforces CORS, and the R2 bucket
+  // does not send Access-Control-Allow-Origin headers — causing images to fail.
+  if (!request.url.startsWith(self.location.origin)) {
+    return;
+  }
+
   // Network-first for navigation and app shell
   event.respondWith(
     fetch(request)
       .then((response) => {
         // Cache successful same-origin responses
-        if (response.ok && request.url.startsWith(self.location.origin)) {
+        if (response.ok) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
         }
