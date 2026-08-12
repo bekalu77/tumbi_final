@@ -547,8 +547,21 @@ export default function App() {
                     </div>
                 </div>
                 <div className="relative w-full mb-3">
-                    <input type="text" placeholder={t.searchPlaceholder} className="w-full h-10 pl-4 pr-10 rounded-lg bg-white dark:bg-dark-bg text-gray-900 dark:text-dark-text outline-none focus:ring-2 focus:ring-tumbi-700 shadow-sm text-sm" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleApplyFilters()} />
-                    <button onClick={handleApplyFilters} className="absolute right-0 top-0 h-10 px-3 text-gray-400 dark:text-dark-subtext"><SearchIcon className="w-5 h-5" /></button>
+                    <input type="text" placeholder={t.searchPlaceholder} className="w-full h-10 pl-4 pr-20 rounded-lg bg-white dark:bg-dark-bg text-gray-900 dark:text-dark-text outline-none focus:ring-2 focus:ring-tumbi-700 shadow-sm text-sm" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleApplyFilters()} />
+                    <div className="absolute right-0 top-0 h-10 flex items-center pr-1">
+                        {isFilterActive && (
+                            <button
+                                onClick={resetAllFilters}
+                                className="p-2 text-gray-400 hover:text-red-500 transition-colors"
+                                title={t.clearFilters}
+                            >
+                                <XIcon className="w-5 h-5" />
+                            </button>
+                        )}
+                        <button onClick={handleApplyFilters} className="p-2 text-gray-400 dark:text-dark-subtext hover:text-tumbi-600 transition-colors">
+                            <SearchIcon className="w-5 h-5" />
+                        </button>
+                    </div>
                 </div>
                 <div className="flex flex-row gap-1.5 sm:gap-2">
                     <div className="flex-1 lg:flex-none lg:w-48">
@@ -639,15 +652,6 @@ export default function App() {
                                     <option value="price-asc">{t.priceLowHigh}</option>
                                     <option value="price-desc">{t.priceHighLow}</option>
                                 </select>
-                                {isFilterActive && (
-                                    <button
-                                        onClick={resetAllFilters}
-                                        className="h-10 px-3 bg-gray-100 dark:bg-dark-border text-gray-600 dark:text-dark-text rounded-lg text-xs font-bold hover:bg-tumbi-50 dark:hover:bg-tumbi-900/20 hover:text-tumbi-700 transition-all flex items-center gap-1.5"
-                                    >
-                                        <XIcon className="w-3.5 h-3.5" />
-                                        {t.clearFilters}
-                                    </button>
-                                )}
                             </div>
                         </div>
 

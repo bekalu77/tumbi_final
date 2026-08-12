@@ -849,30 +849,154 @@ export const EditProfileModal = ({ user, onClose, onSave, language }: { user: Us
 // --- Vendor Profile View ---
 export const VendorProfileView = ({ vendorId, listings, onBack, onOpenListing, language }: { vendorId: string, listings: Listing[], onBack: () => void, onOpenListing: (id: string) => void, language: Language }) => {
     const vendorListings = listings.filter(l => l.sellerId === vendorId);
-    const vendorName = vendorListings[0]?.sellerName || 'Vendor';
-    const vendorImage = vendorListings[0]?.sellerImage;
-    const isVerified = vendorListings[0]?.isVerified;
+    const firstListing = vendorListings[0];
+
+    const vendorName = firstListing?.sellerName || 'Vendor';
+    const vendorCompanyName = firstListing?.sellerCompanyName;
+    const vendorImage = firstListing?.sellerImage;
+    const vendorPhone = firstListing?.contact_phone || firstListing?.sellerPhone;
+    const vendorLocation = firstListing?.location; // or user location if we had it
+    const isVerified = firstListing?.isVerified;
+
     const t = translations[language];
+
     return (
-        <div className="fixed inset-0 z-[60] bg-gray-50 dark:bg-dark-bg overflow-y-auto pb-24">
-            <header className="sticky top-0 z-30 bg-white dark:bg-dark-card border-b border-gray-200 p-4 flex items-center shadow-sm">
-                <button onClick={onBack} className="p-2 mr-2 hover:bg-gray-100 rounded-full transition-colors"><ChevronLeftIcon className="w-6 h-6 dark:text-dark-text" /></button>
-                <h2 className="text-xl font-bold dark:text-dark-text truncate">{vendorName}</h2>
+        <div className="fixed inset-0 z-[60] bg-gray-50 dark:bg-dark-bg overflow-y-auto animate-in slide-in-from-bottom duration-300">
+            {/* Sticky Header */}
+            <header className="sticky top-0 z-40 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-gray-100 dark:border-dark-border px-4 py-3">
+                <div className="max-w-6xl mx-auto flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <button onClick={onBack} className="p-2 -ml-2 hover:bg-gray-100 dark:hover:bg-dark-bg rounded-full transition-colors">
+                            <ChevronLeftIcon className="w-6 h-6 text-gray-700 dark:text-dark-text" />
+                        </button>
+                        <h2 className="font-bold text-gray-900 dark:text-dark-text truncate max-w-[200px] sm:max-w-xs">
+                            {vendorCompanyName || vendorName}
+                        </h2>
+                    </div>
+                    {vendorPhone && (
+                        <a href={`tel:${vendorPhone}`} className="p-2.5 bg-tumbi-50 dark:bg-tumbi-900/30 text-tumbi-600 dark:text-tumbi-400 rounded-full hover:bg-tumbi-100 transition-colors">
+                            <PhoneIcon className="w-5 h-5" />
+                        </a>
+                    )}
+                </div>
             </header>
-            <div className="max-w-4xl mx-auto p-4">
-                <div className="bg-white dark:bg-dark-card rounded-xl p-6 mb-8 flex items-center space-x-4 shadow-sm">
-                    <Avatar src={vendorImage} name={vendorName} size="lg" />
-                    <div>
-                        <div className="flex items-center space-x-2">
-                            <h3 className="text-xl font-bold dark:text-dark-text">{vendorName}</h3>
-                            {isVerified && <VerifiedIcon className="w-5 h-5 text-blue-500" />}
+
+            <main className="max-w-6xl mx-auto p-4 py-6 sm:py-10">
+                {/* Vendor Identity Card */}
+                <div className="bg-white dark:bg-dark-card rounded-3xl p-6 sm:p-10 mb-10 shadow-sm border border-gray-100 dark:border-dark-border relative overflow-hidden group">
+                    {/* Decorative Background Element */}
+                    <div className="absolute top-0 right-0 w-64 h-64 bg-tumbi-500/5 rounded-full -mr-32 -mt-32 transition-transform group-hover:scale-110 duration-700"></div>
+
+                    <div className="relative z-10 flex flex-col md:flex-row items-center md:items-start gap-8">
+                        {/* Profile Image */}
+                        <div className="flex-shrink-0">
+                            <Avatar src={vendorImage} name={vendorName} size="xl" />
                         </div>
-                        <p className="text-sm text-gray-500">{t.activeListings}: {vendorListings.length}</p>
+
+                        {/* Text Info */}
+                        <div className="flex-1 text-center md:text-left space-y-4">
+                            <div>
+                                <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 mb-1.5">
+                                    <h1 className="text-2xl sm:text-4xl font-black text-gray-900 dark:text-dark-text leading-tight">
+                                        {vendorCompanyName || vendorName}
+                                    </h1>
+                                    {isVerified && (
+                                        <div className="flex items-center gap-1 px-2 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-lg">
+                                            <VerifiedIcon className="w-4 h-4" />
+                                            <span className="text-[10px] font-bold uppercase tracking-wider">{t.verified}</span>
+                                        </div>
+                                    )}
+                                </div>
+                                {vendorCompanyName && (
+                                    <p className="text-lg text-gray-500 dark:text-dark-subtext font-medium italic">
+                                        Owner: {vendorName}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="flex flex-wrap justify-center md:justify-start gap-y-3 gap-x-8">
+                                {vendorPhone && (
+                                    <div className="flex items-center gap-2.5 text-gray-700 dark:text-dark-text">
+                                        <div className="w-8 h-8 rounded-lg bg-tumbi-50 dark:bg-tumbi-900/40 flex items-center justify-center text-tumbi-600 dark:text-tumbi-400">
+                                            <PhoneIcon className="w-4 h-4" />
+                                        </div>
+                                        <span className="font-bold tracking-tight">{vendorPhone}</span>
+                                    </div>
+                                )}
+                                {vendorLocation && (
+                                    <div className="flex items-center gap-2.5 text-gray-600 dark:text-dark-subtext">
+                                        <div className="w-8 h-8 rounded-lg bg-gray-50 dark:bg-dark-bg flex items-center justify-center text-gray-400 dark:text-gray-500">
+                                            <MapPinIcon className="w-4 h-4" />
+                                        </div>
+                                        <span className="text-sm font-medium">{vendorLocation}</span>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Divider & Stats */}
+                            <div className="pt-6 border-t border-gray-50 dark:border-dark-border flex flex-wrap justify-center md:justify-start gap-12">
+                                <div>
+                                    <p className="text-3xl font-black text-tumbi-600 dark:text-tumbi-400 leading-none mb-1">
+                                        {vendorListings.length}
+                                    </p>
+                                    <p className="text-[10px] font-bold uppercase text-gray-400 dark:text-gray-500 tracking-[0.2em]">
+                                        {t.activeListings}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-3xl font-black text-gray-900 dark:text-dark-text leading-none mb-1">
+                                        {vendorListings.reduce((sum, l) => sum + (l.views || 0), 0).toLocaleString()}
+                                    </p>
+                                    <p className="text-[10px] font-bold uppercase text-gray-400 dark:text-gray-500 tracking-[0.2em]">
+                                        Total Views
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* CTA Section */}
+                        <div className="flex flex-col gap-3 w-full md:w-auto">
+                            {vendorPhone && (
+                                <a
+                                    href={`tel:${vendorPhone}`}
+                                    className="flex items-center justify-center gap-3 px-8 py-4 bg-tumbi-600 hover:bg-tumbi-700 text-white rounded-2xl font-bold shadow-xl shadow-tumbi-200 dark:shadow-none transition-all active:scale-[0.97] group"
+                                >
+                                    <PhoneIcon className="w-5 h-5 group-hover:rotate-12 transition-transform" />
+                                    {t.call} Now
+                                </a>
+                            )}
+                        </div>
                     </div>
                 </div>
-                {vendorListings.length === 0 ? <p className="text-center py-20 text-gray-500">{t.noItemsFound}</p> :
-                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">{vendorListings.map(item => (<ListingCard key={item.id} listing={item} onClick={() => onOpenListing(String(item.id))} language={language} />))}</div>}
-            </div>
+
+                {/* Listings Grid */}
+                <div className="space-y-6">
+                    <div className="flex items-center gap-4">
+                        <div className="h-px flex-1 bg-gray-100 dark:bg-dark-border"></div>
+                        <h2 className="text-xs font-black uppercase tracking-[0.3em] text-gray-400 dark:text-gray-500">
+                            Vendor Inventory
+                        </h2>
+                        <div className="h-px flex-1 bg-gray-100 dark:bg-dark-border"></div>
+                    </div>
+
+                    {vendorListings.length === 0 ? (
+                        <div className="text-center py-20 bg-white dark:bg-dark-card rounded-3xl border border-dashed border-gray-200 dark:border-dark-border">
+                            <p className="text-gray-500 dark:text-dark-subtext">{t.noItemsFound}</p>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+                            {vendorListings.map(item => (
+                                <ListingCard
+                                    key={item.id}
+                                    listing={item}
+                                    onClick={() => onOpenListing(String(item.id))}
+                                    language={language}
+                                />
+                            ))}
+                        </div>
+                    )}
+                </div>
+            </main>
         </div>
     );
 }
@@ -1537,15 +1661,15 @@ export const DetailView = ({ listing, onBack, isSaved, onToggleSave, user, onEdi
             </div>
 
             {/* ===== Desktop Layout (side-by-side) ===== */}
-            <div className="hidden lg:flex max-w-7xl mx-auto">
-                {/* Fixed Image Section */}
-                <div className="lg:w-[65%] sticky top-14 h-[calc(100vh-56px)] overflow-y-auto">
-                    {renderImageCarousel()}
+            <div className="hidden lg:flex max-w-7xl mx-auto gap-2">
+                {/* Scrollable Detail Section (Left Sidebar) */}
+                <div className="lg:w-[35%] min-h-[calc(100vh-56px)] pb-32 px-4 border-r border-gray-100 dark:border-dark-border">
+                    {renderContentSection()}
                 </div>
 
-                {/* Scrollable Detail Section */}
-                <div className="lg:w-[35%] min-h-[calc(100vh-56px)] pb-32">
-                    {renderContentSection()}
+                {/* Fixed Image Section (Large Right Area) */}
+                <div className="lg:w-[65%] sticky top-14 h-[calc(100vh-56px)] overflow-y-auto bg-gray-50/50 dark:bg-dark-bg/50">
+                    {renderImageCarousel()}
                 </div>
             </div>
 
