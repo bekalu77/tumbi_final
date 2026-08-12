@@ -17,6 +17,7 @@
     "@capacitor/app": "^5.0.8",
     "@capacitor/core": "^5.7.4",
     "@capacitor/share": "^5.0.8",
+    "@vercel/analytics": "^2.0.1",
     "dotenv": "^17.2.3",
     "fs": "^0.0.1-security",
     "i18next": "^25.7.4",

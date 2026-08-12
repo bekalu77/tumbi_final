@@ -2,7 +2,10 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { getCategories, getSubCategories, getCities } from './constants';
 import { Listing, ViewState, User, ChatSession } from './types';
-import { ListingCard, AddListingForm, DetailView, SavedView, MessagesView, ProfileView, AuthModal, ChatConversationView, EditProfileModal, VendorProfileView, MaintenanceView, AboutModal } from './components/Components';
+import { ListingCard, AddListingForm, DetailView, SavedView, MessagesView, ProfileView, AuthModal, ChatConversationView, EditProfileModal, VendorProfileView, MaintenanceView, AboutModal, RecentlyAddedSection, DesktopSidebar } from './components/Components';
+import ThemeToggle from './components/ThemeToggle';
+
+
 import { SearchIcon, PlusIcon, HomeIcon, UserIcon, MessageCircleIcon, SaveIcon, RefreshCwIcon, XIcon, DownloadIcon, ShareIcon, TumbiLogo, HelpCircleIcon } from './components/Icons';
 import LanguageToggle from './components/LanguageToggle';
 import { translations, Language } from './translations';
@@ -31,6 +34,7 @@ export default function App() {
   const [dismissedIOSInstall, setDismissedIOSInstall] = useState(false);
 
   const [listings, setListings] = useState<Listing[]>([]);
+  const [recentListings, setRecentListings] = useState<Listing[]>([]);
   const [isListingsLoading, setIsListingsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -60,7 +64,21 @@ export default function App() {
   const [isSavingListing, setIsSavingListing] = useState(false);
   const [savedListingIds, setSavedListingIds] = useState<Set<string>>(new Set());
 
-  const [activeChat, setActiveChat] = useState<ChatSession | null>(null);
+  const [isDarkMode, setIsDarkMode] = useState(false);
+
+  const toggleTheme = () => {
+    setIsDarkMode(prev => {
+      const newVal = !prev;
+      if (newVal) {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('theme', 'dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('theme', 'light');
+      }
+      return newVal;
+    });
+  };
   const [totalUnreadMessages, setTotalUnreadMessages] = useState(0);
 
   const loaderRef = useRef<HTMLDivElement>(null);
@@ -168,17 +186,23 @@ export default function App() {
       const params = new URLSearchParams({
         limit: PAGE_SIZE.toString(),
         offset: currentOffset.toString(),
-        mainCategory: filters.mainCategory,
-        subCategory: filters.subCategory,
-        city: filters.city,
-        search: filters.search,
-        sortBy: filters.sortBy
+        mainCategory: filters.mainCategory || 'all',
+        subCategory: filters.subCategory || 'all',
+        city: filters.city || 'All Cities',
+        search: filters.search || '',
+        sortBy: filters.sortBy || 'popular'
       });
 
       const response = await fetch(`${API_URL}/api/listings?${params}`, { cache: 'no-store' });
       if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
       const data = await response.json();
       
+      if (!Array.isArray(data)) {
+        console.error("API returned non-array data:", data);
+        if (clearExisting) setListings([]);
+        return;
+      }
+
       if (clearExisting) { setListings(data); }
       else {
         setListings(prev => {
@@ -192,6 +216,7 @@ export default function App() {
       setIsOffline(false);
     } catch (e) {
       console.error("Listing Fetch Failed:", e);
+      if (clearExisting) setListings([]);
     } finally {
       setIsListingsLoading(false);
       setIsLoadingMore(false);
@@ -199,7 +224,38 @@ export default function App() {
     }
   }, [appliedFilters]);
 
-  const handleRefresh = () => { setOffset(0); fetchListings(0, appliedFilters, true); };
+  const isFilterActive = useMemo(() => {
+    return appliedFilters.search !== '' ||
+           appliedFilters.mainCategory !== 'all' ||
+           appliedFilters.subCategory !== 'all' ||
+           appliedFilters.city !== 'All Cities';
+  }, [appliedFilters]);
+
+  const fetchRecentListings = useCallback(async () => {
+    try {
+      const params = new URLSearchParams({
+        limit: '30',
+        sortBy: 'date-desc'
+      });
+      const response = await fetch(`${API_URL}/api/listings?${params}`, { cache: 'no-store' });
+      if (response.ok) {
+        const data = await response.json();
+        setRecentListings(data);
+      }
+    } catch (e) {
+      console.error("Recent Listings Fetch Failed:", e);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchRecentListings();
+  }, [fetchRecentListings]);
+
+  const handleRefresh = () => {
+    setOffset(0);
+    fetchListings(0, appliedFilters, true);
+    fetchRecentListings();
+  };
 
   const loadMore = useCallback(() => {
     if (!isLoadingMore && hasMore && viewState === 'home') fetchListings(offset);
@@ -304,8 +360,14 @@ export default function App() {
       if (savedLang === 'en' || savedLang === 'am') setLanguage(savedLang);
       else setLanguage('am');
 
-      if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      const theme = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (theme === 'dark' || (!theme && prefersDark)) {
         document.documentElement.classList.add('dark');
+        setIsDarkMode(true);
+      } else {
+        document.documentElement.classList.remove('dark');
+        setIsDarkMode(false);
       }
       handleIncomingUrl(window.location.href);
     };
@@ -479,6 +541,7 @@ export default function App() {
                 <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center space-x-2 text-white cursor-pointer" onClick={resetAllFilters}><TumbiLogo className="w-8 h-8" color="white" /><h1 className="text-xl font-bold tracking-tight uppercase">{t.appName}</h1></div>
                     <div className="flex items-center space-x-2">
+                        <ThemeToggle isDark={isDarkMode} toggle={toggleTheme} />
                         <button onClick={() => setShowAbout(true)} className="p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-full transition-colors" aria-label={t.aboutHelp}><HelpCircleIcon className="w-5 h-5" /></button>
                         <LanguageToggle language={language} toggle={toggleLanguage} />
                     </div>
@@ -487,10 +550,12 @@ export default function App() {
                     <input type="text" placeholder={t.searchPlaceholder} className="w-full h-10 pl-4 pr-10 rounded-lg bg-white dark:bg-dark-bg text-gray-900 dark:text-dark-text outline-none focus:ring-2 focus:ring-tumbi-700 shadow-sm text-sm" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleApplyFilters()} />
                     <button onClick={handleApplyFilters} className="absolute right-0 top-0 h-10 px-3 text-gray-400 dark:text-dark-subtext"><SearchIcon className="w-5 h-5" /></button>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
-                    <select className="h-10 px-2 rounded-lg bg-white dark:bg-dark-bg text-gray-800 dark:text-dark-text text-[11px] font-medium outline-none border-none shadow-sm focus:ring-2 focus:ring-tumbi-700 appearance-none cursor-pointer" value={selectedCity} onChange={e => setSelectedCity(e.target.value)}><option>{t.allCities}</option>{cities.map(city => <option key={city} value={city}>{city}</option>)}</select>
-                    <select className="h-10 px-2 rounded-lg bg-white dark:bg-dark-bg text-gray-800 dark:text-dark-text text-[11px] font-medium outline-none border-none shadow-sm focus:ring-2 focus:ring-tumbi-700 appearance-none cursor-pointer" value={selectedMainCategory} onChange={e => { setSelectedMainCategory(e.target.value); setSelectedSubCategory('all'); }}>{categories.map(cat => (<option key={cat.slug} value={cat.slug}>{cat.name}</option>))}</select>
-                    <select className="h-10 px-2 rounded-lg bg-white dark:bg-dark-bg text-gray-800 dark:text-dark-text text-[11px] font-medium outline-none border-none shadow-sm focus:ring-2 focus:ring-tumbi-500 appearance-none cursor-pointer" value={selectedSubCategory} onChange={e => setSelectedSubCategory(e.target.value)}><option value="all">{t.subCategories}</option>{subCategories.map(sub => (<option key={sub.value} value={sub.value}>{sub.label}</option>))}</select>
+                <div className="flex flex-row gap-1.5 sm:gap-2">
+                    <div className="flex-1 lg:flex-none lg:w-48">
+                        <select className="w-full h-10 px-2 rounded-lg bg-white dark:bg-dark-bg text-gray-800 dark:text-dark-text text-[10px] sm:text-[11px] font-medium outline-none border-none shadow-sm focus:ring-2 focus:ring-tumbi-700 appearance-none cursor-pointer" value={selectedCity} onChange={e => setSelectedCity(e.target.value)}><option>{t.allCities}</option>{cities.map(city => <option key={city} value={city}>{city}</option>)}</select>
+                    </div>
+                    <select className="lg:hidden flex-1 h-10 px-2 rounded-lg bg-white dark:bg-dark-bg text-gray-800 dark:text-dark-text text-[10px] sm:text-[11px] font-medium outline-none border-none shadow-sm focus:ring-2 focus:ring-tumbi-700 appearance-none cursor-pointer" value={selectedMainCategory} onChange={e => { setSelectedMainCategory(e.target.value); setSelectedSubCategory('all'); }}>{categories.map(cat => (<option key={cat.slug} value={cat.slug}>{cat.name}</option>))}</select>
+                    <select className="lg:hidden flex-1 h-10 px-2 rounded-lg bg-white dark:bg-dark-bg text-gray-800 dark:text-dark-text text-[10px] sm:text-[11px] font-medium outline-none border-none shadow-sm focus:ring-2 focus:ring-tumbi-500 appearance-none cursor-pointer" value={selectedSubCategory} onChange={e => setSelectedSubCategory(e.target.value)}><option value="all">{t.subCategories}</option>{subCategories.map(sub => (<option key={sub.value} value={sub.value}>{sub.label}</option>))}</select>
                 </div>
             </div>
         </header>
@@ -536,31 +601,96 @@ export default function App() {
 
         <main className="max-w-7xl mx-auto px-4 py-8">
             {viewState === 'home' && (
-                <>
-                <div className="mb-6 flex justify-end">
-                    <select className="bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border rounded-lg px-3 h-10 shadow-sm text-xs font-bold dark:text-dark-text outline-none cursor-pointer" value={sortBy} onChange={e => setSortBy(e.target.value)}>
-                        <option value="popular">{t.popular}</option><option value="date-desc">{t.newest}</option><option value="date-asc">{t.oldest}</option><option value="price-asc">{t.priceLowHigh}</option><option value="price-desc">{t.priceHighLow}</option>
-                    </select>
-                </div>
-                {isListingsLoading ? (
-                    <div className="flex flex-col items-center justify-center py-24 text-center">
-                        <div className="w-16 h-16 bg-tumbi-50 dark:bg-tumbi-900/20 rounded-[1.5rem] flex items-center justify-center mb-6">
-                            <RefreshCwIcon className="w-8 h-8 text-tumbi-600 animate-spin" />
+                <div className="flex flex-col lg:flex-row gap-8">
+                    <DesktopSidebar
+                        selectedMainCategory={selectedMainCategory}
+                        onSelectMain={(slug) => {
+                            setSelectedMainCategory(slug);
+                            setSelectedSubCategory('all');
+                        }}
+                        selectedSubCategory={selectedSubCategory}
+                        onSelectSub={setSelectedSubCategory}
+                        language={language}
+                    />
+
+                    <div className="flex-1 min-w-0 min-h-[500px]">
+                        {!isFilterActive && recentListings.length > 0 && (
+                            <RecentlyAddedSection
+                                listings={recentListings}
+                                onOpenListing={openListing}
+                                language={language}
+                            />
+                        )}
+
+                        <div className="flex items-center justify-between mb-6">
+                            <h2 className="text-xl font-bold text-gray-900 dark:text-dark-text">
+                                {isFilterActive ? t.filtersActive : t.mostPopular}
+                            </h2>
+
+                            <div className="flex items-center gap-2">
+                                <select
+                                    className="bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border rounded-lg px-3 h-10 shadow-sm text-xs font-bold dark:text-dark-text outline-none cursor-pointer focus:ring-2 focus:ring-tumbi-500"
+                                    value={sortBy}
+                                    onChange={e => setSortBy(e.target.value)}
+                                >
+                                    <option value="popular">{t.popular}</option>
+                                    <option value="date-desc">{t.newest}</option>
+                                    <option value="date-asc">{t.oldest}</option>
+                                    <option value="price-asc">{t.priceLowHigh}</option>
+                                    <option value="price-desc">{t.priceHighLow}</option>
+                                </select>
+                                {isFilterActive && (
+                                    <button
+                                        onClick={resetAllFilters}
+                                        className="h-10 px-3 bg-gray-100 dark:bg-dark-border text-gray-600 dark:text-dark-text rounded-lg text-xs font-bold hover:bg-tumbi-50 dark:hover:bg-tumbi-900/20 hover:text-tumbi-700 transition-all flex items-center gap-1.5"
+                                    >
+                                        <XIcon className="w-3.5 h-3.5" />
+                                        {t.clearFilters}
+                                    </button>
+                                )}
+                            </div>
                         </div>
-                        <h2 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-2">{t.findingDeals}</h2>
-                        <p className="text-sm text-gray-500 dark:text-dark-subtext max-w-xs">{t.marketplaceFeed}</p>
+
+                        {isListingsLoading ? (
+                            <div className="flex flex-col items-center justify-center py-32 text-center animate-in fade-in duration-500">
+                                <div className="w-16 h-16 bg-tumbi-50 dark:bg-tumbi-900/20 rounded-2xl flex items-center justify-center mb-6">
+                                    <RefreshCwIcon className="w-8 h-8 text-tumbi-600 animate-spin" />
+                                </div>
+                                <h2 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-2">{t.findingDeals}</h2>
+                                <p className="text-sm text-gray-500 dark:text-dark-subtext max-w-xs">{t.marketplaceFeed}</p>
+                            </div>
+                        ) : listings.length > 0 ? (
+                            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                                {listings.map(item => (
+                                    <ListingCard
+                                        key={item.id}
+                                        listing={item}
+                                        isSaved={savedListingIds.has(String(item.id))}
+                                        onToggleSave={(e) => { e.stopPropagation(); toggleSave(String(item.id)); }}
+                                        onClick={() => openListing(String(item.id))}
+                                        showActions={user?.isAdmin}
+                                        onEdit={user?.isAdmin ? (l) => { setEditingListing(l); setViewState('edit'); } : undefined}
+                                        onDelete={user?.isAdmin ? (id) => { if(confirm('Delete?')) fetch(`${API_URL}/api/listings/${id}`, { method: 'DELETE', headers: { 'x-access-token': localStorage.getItem('token') || '' }}).then(() => handleRefresh())} : undefined}
+                                        language={language}
+                                    />
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="flex flex-col items-center justify-center py-32 text-center bg-white dark:bg-dark-card rounded-3xl border border-dashed border-gray-200 dark:border-dark-border animate-in fade-in duration-500">
+                                <div className="w-20 h-20 bg-gray-50 dark:bg-dark-bg rounded-full flex items-center justify-center mb-6">
+                                    <SearchIcon className="w-10 h-10 text-gray-300" />
+                                </div>
+                                <p className="text-xl text-gray-600 dark:text-dark-text font-bold mb-2">{t.noItemsFound}</p>
+                                <button onClick={resetAllFilters} className="text-sm text-tumbi-600 dark:text-tumbi-400 font-bold hover:underline">Clear all filters and try again</button>
+                            </div>
+                        )}
+                        <div ref={loaderRef} className="h-20 flex items-center justify-center mt-4">{isLoadingMore && <RefreshCwIcon className="w-6 h-6 text-tumbi-600 animate-spin" />}</div>
                     </div>
-                ) : listings.length > 0 ? (
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">{listings.map(item => (<ListingCard key={item.id} listing={item} isSaved={savedListingIds.has(String(item.id))} onToggleSave={(e) => { e.stopPropagation(); toggleSave(String(item.id)); }} onClick={() => openListing(String(item.id))} showActions={user?.isAdmin} onEdit={user?.isAdmin ? (l) => { setEditingListing(l); setViewState('edit'); } : undefined} onDelete={user?.isAdmin ? (id) => { fetch(`${API_URL}/api/listings/${id}`, { method: 'DELETE', headers: { 'x-access-token': localStorage.getItem('token') || '' }}).then(() => handleRefresh())} : undefined} language={language} />))}</div>
-                ) : (
-                    <div className="flex flex-col items-center justify-center py-24 text-center"><SearchIcon className="w-10 h-10 text-gray-400 mb-6" /><p className="text-xl text-gray-600 dark:text-dark-text font-bold">{t.noItemsFound}</p></div>
-                )}
-                <div ref={loaderRef} className="h-20 flex items-center justify-center mt-4">{isLoadingMore && <RefreshCwIcon className="w-6 h-6 text-tumbi-600 animate-spin" />}</div>
-                </>
+                </div>
             )}
             {viewState === 'saved' && user && <SavedView listings={listings} savedIds={savedListingIds} onOpen={openListing} onToggleSave={toggleSave} language={language} />}
             {viewState === 'messages' && user && <MessagesView user={user} onOpenChat={(session) => { setActiveChat(session); setViewState('chat-conversation'); }} onUnreadCountChange={setTotalUnreadMessages} language={language} />}
-            {viewState === 'profile' && user && <ProfileView user={user} listings={listings} onLogout={handleLogout} onOpenListing={openListing} onEditListing={(l) => { setEditingListing(l); setViewState('edit'); }} onDeleteListing={(id) => { fetch(`${API_URL}/api/listings/${id}`, { method: 'DELETE', headers: { 'x-access-token': localStorage.getItem('token') || '' }}).then(() => handleRefresh())}} onEditProfile={() => setShowEditProfile(true)} onOpenAbout={() => setShowAbout(true)} language={language} />}
+            {viewState === 'profile' && user && <ProfileView user={user} listings={listings} onLogout={handleLogout} onOpenListing={openListing} onEditListing={(l) => { setEditingListing(l); setViewState('edit'); }} onDeleteListing={(id) => { fetch(`${API_URL}/api/listings/${id}`, { method: 'DELETE', headers: { 'x-access-token': localStorage.getItem('token') || '' }}).then(() => handleRefresh())}} onEditProfile={() => setShowEditProfile(true)} onSaveProfile={handleSaveProfile} onOpenAbout={() => setShowAbout(true)} language={language} />}
         </main>
 
         <nav className="fixed bottom-0 left-0 right-0 bg-white dark:bg-dark-card border-t border-gray-200 dark:border-dark-border z-30 pb-safe shadow-[0_-4px_10px_rgba(0,0,0,0.05)]">

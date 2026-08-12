@@ -1,6 +1,6 @@
 import React from 'react';
 import { Category } from './types';
-import { HammerIcon, HomeIcon, ServicesIcon, MaterialsIcon, RentalIcon, WrenchIcon, TruckIcon } from './components/Icons';
+import { HammerIcon, HomeIcon, ServicesIcon, MaterialsIcon, RentalIcon, WrenchIcon, TruckIcon, SafetyIcon, MachineryIcon, EquipmentIcon } from './components/Icons';
 
 export const CATEGORIES_DATA: Record<string, { en: string, am: string, icon: any }> = {
   all: { en: 'All Categories', am: 'ሁሉም ክፍሎች', icon: <HomeIcon className="w-5 h-5" /> },
@@ -8,10 +8,10 @@ export const CATEGORIES_DATA: Record<string, { en: string, am: string, icon: any
   mep: { en: 'MEP Supplies', am: 'የኤሌክትሪክና ቧንቧ ዕቃዎች', icon: <WrenchIcon className="w-5 h-5" /> },
   finishing: { en: 'Finishing & Interior', am: 'የፊኒሺንግ እና የውስጥ ማስጌጫ', icon: <HammerIcon className="w-5 h-5" /> },
   services: { en: 'Skilled Services', am: 'የባለሙያ አገልግሎቶች', icon: <ServicesIcon className="w-5 h-5" /> },
-  equipment: { en: 'Tools & Equipment', am: 'መሳሪያዎች', icon: <TruckIcon className="w-5 h-5" /> },
-  rentals: { en: 'Rental', am: 'ኪራይ', icon: <TruckIcon className="w-5 h-5" /> },
-  safety: { en: 'Site Safety & Accessories', am: 'የደህንነት መጠበቂያዎች', icon: <TruckIcon className="w-5 h-5" /> },
-  machinery: { en: 'Heavy Machinery & Vehicles', am: 'ከባድ ማሽነሪዎች', icon: <TruckIcon className="w-5 h-5" /> },
+  equipment: { en: 'Tools & Equipment', am: 'መሳሪያዎች', icon: <EquipmentIcon className="w-5 h-5" /> },
+  rentals: { en: 'Rental', am: 'ኪራይ', icon: <RentalIcon className="w-5 h-5" /> },
+  safety: { en: 'Site Safety & Accessories', am: 'የደህንነት መጠበቂያዎች', icon: <SafetyIcon className="w-5 h-5" /> },
+  machinery: { en: 'Heavy Machinery & Vehicles', am: 'ከባድ ማሽነሪዎች', icon: <MachineryIcon className="w-5 h-5" /> },
   other: { en: 'Other & Miscellaneous', am: 'ሌሎች', icon: <HomeIcon className="w-5 h-5" /> },
 };
 

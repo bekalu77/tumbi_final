@@ -51,6 +51,12 @@ export const PlusIcon = ({ className = 'w-6 h-6' }) => (
     </svg>
 );
 
+export const MinusIcon = ({ className = 'w-6 h-6' }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" {...iconProps} className={className}>
+        <path d="M5 12h14" />
+    </svg>
+);
+
 export const ArrowLeftIcon = ({ className = 'w-6 h-6' }) => (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" {...iconProps} className={className}>
         <path d="m12 19-7-7 7-7" />
@@ -242,11 +248,45 @@ export const VerifiedIcon = ({ className = 'w-6 h-6' }) => (
     </svg>
 );
 
+export const HardHatIcon = ({ className = 'w-6 h-6' }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" {...iconProps} className={className}>
+        <path d="M2 18a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v2z" />
+        <path d="M10 10V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v5" />
+        <path d="M4 15c0-4.4 3.6-8 8-8s8 3.6 8 8" />
+    </svg>
+);
+
+export const KeyIcon = ({ className = 'w-6 h-6' }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" {...iconProps} className={className}>
+        <circle cx="7.5" cy="15.5" r="5.5" />
+        <path d="m21 2-9.6 9.6" />
+        <path d="m15.5 7.5 3 3L22 7l-3-3" />
+    </svg>
+);
+
+export const TractorIcon = ({ className = 'w-6 h-6' }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" {...iconProps} className={className}>
+        <circle cx="5" cy="15" r="5" />
+        <circle cx="19" cy="15" r="5" />
+        <path d="M10 15V5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v10" />
+        <path d="M10 10h7" />
+        <path d="M5 15h14" />
+    </svg>
+);
+
+export const ToolboxIcon = ({ className = 'w-6 h-6' }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" {...iconProps} className={className}>
+        <path d="M2 9h20v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9Z" />
+        <path d="M9 5.231V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.231" />
+        <path d="M2 9c.833 0 1.667.667 2.5 2s1.667 2.667 2.5 2.667h10c.833 0 1.667-1.333 2.5-2.667s1.667-2 2.5-2" />
+    </svg>
+);
+
 export const ServicesIcon = WrenchIcon;
 export const MaterialsIcon = HammerIcon;
-export const RentalIcon = TruckIcon;
-export const EquipmentIcon = TruckIcon;
-export const ToolsIcon = HammerIcon;
+export const RentalIcon = KeyIcon;
+export const EquipmentIcon = ToolboxIcon;
+export const ToolsIcon = ToolboxIcon;
 export const ElectricalIcon = (props: any) => (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" {...iconProps} {...props}>
         <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
@@ -275,11 +315,8 @@ export const FixturesIcon = (props: any) => (
         <path d="m19.07 4.93-1.41 1.41" />
     </svg>
 );
-export const SafetyIcon = (props: any) => (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" {...iconProps} {...props}>
-        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-    </svg>
-);
+export const SafetyIcon = HardHatIcon;
+export const MachineryIcon = TractorIcon;
 export const LaborIcon = UserIcon;
 export const SkilledIcon = HammerIcon;
 export const ConsultationIcon = HelpCircleIcon;

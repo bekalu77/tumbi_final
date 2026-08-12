@@ -26,6 +26,6 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["src", "vite-env.d.ts"],
+  "include": ["src", "components", "vite-env.d.ts"],
   "exclude": ["backend", "services"]
 }

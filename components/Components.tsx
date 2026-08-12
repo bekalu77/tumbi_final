@@ -1,7 +1,7 @@
 
 import React, { useState, useRef, useEffect, memo } from 'react';
 import { Listing, Category, User, Message, ChatSession } from '../types';
-import { SearchIcon, MapPinIcon, PlusIcon, ArrowLeftIcon, UserIcon, MessageCircleIcon, SaveIcon, CameraIcon, SettingsIcon, HelpCircleIcon, LogOutIcon, HammerIcon, PhoneIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, SunIcon, MoonIcon, TrashIcon, BookmarkIcon, TumbiLogo, RefreshCwIcon, ShareIcon, EyeIcon, VerifiedIcon } from './Icons';
+import { SearchIcon, MapPinIcon, PlusIcon, MinusIcon, ArrowLeftIcon, UserIcon, MessageCircleIcon, SaveIcon, CameraIcon, SettingsIcon, HelpCircleIcon, LogOutIcon, HammerIcon, PhoneIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, SunIcon, MoonIcon, TrashIcon, BookmarkIcon, TumbiLogo, RefreshCwIcon, ShareIcon, EyeIcon, VerifiedIcon } from './Icons';
 import { getCategories, getSubCategories, getMeasurementUnits, getCities, getUnitDisplay, CATEGORIES_DATA, SUB_CATEGORIES_DATA } from '../constants';
 import { translations, Language } from '../translations';
 import { Share } from '@capacitor/share';
@@ -76,13 +76,70 @@ const InfoModal = ({ title, onClose, children }: { title: string, onClose: () =>
     </div>
 );
 
-// --- About / Help Modal ---
-export const AboutModal = ({ onClose, language }: { onClose: () => void, language: Language }) => {
+// --- About / Help Content ---
+export const AboutContent = ({ language }: { language: Language }) => {
     const t = translations[language];
     const PHONE = '0993550504';
     const TELEGRAM_GROUP = 'https://t.me/+7SxvEqsVjFM0Yjc8';
     const TELEGRAM_CHANNEL = 'https://t.me/tumbi_conmart';
     const WEBSITE = 'https://tumbi.app/';
+
+    return (
+        <div className="space-y-5">
+            <p className="text-sm text-gray-700 dark:text-dark-subtext leading-relaxed">{t.aboutTagline}</p>
+            <p className="text-sm text-gray-700 dark:text-dark-subtext leading-relaxed">{t.aboutCta}</p>
+            <p className="text-sm font-bold text-tumbi-600 dark:text-tumbi-400">{t.aboutGrow}</p>
+
+            <div className="border-t border-gray-100 dark:border-dark-border pt-5 space-y-3">
+                <h3 className="font-bold text-xs uppercase text-gray-400 flex items-center gap-2"><HelpCircleIcon className="w-4 h-4" />{t.aboutHelp}</h3>
+                <a href={`tel:${PHONE}`} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-dark-bg rounded-xl border border-gray-100 dark:border-dark-border hover:border-tumbi-300 transition-colors group">
+                    <div className="flex items-center space-x-3">
+                        <div className="w-10 h-10 bg-tumbi-100 dark:bg-tumbi-900/30 rounded-lg flex items-center justify-center text-tumbi-600 dark:text-tumbi-400 flex-shrink-0"><PhoneIcon className="w-5 h-5" /></div>
+                        <div>
+                            <p className="text-xs text-gray-400">{t.aboutCall}</p>
+                            <p className="font-bold text-gray-900 dark:text-dark-text">{PHONE}</p>
+                        </div>
+                    </div>
+                    <ChevronRightIcon className="w-5 h-5 text-gray-300 group-hover:text-tumbi-500 transition-colors" />
+                </a>
+                <a href={TELEGRAM_GROUP} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between p-4 bg-gray-50 dark:bg-dark-bg rounded-xl border border-gray-100 dark:border-dark-border hover:border-tumbi-300 transition-colors group">
+                    <div className="flex items-center space-x-3">
+                        <div className="w-10 h-10 bg-sky-100 dark:bg-sky-900/30 rounded-lg flex items-center justify-center text-sky-600 dark:text-sky-400 flex-shrink-0"><MessageCircleIcon className="w-5 h-5" /></div>
+                        <div>
+                            <p className="text-xs text-gray-400">{t.aboutTelegramGroup}</p>
+                            <p className="font-bold text-gray-900 dark:text-dark-text text-sm">t.me/+7SxvEqsVjFM0Yjc8</p>
+                        </div>
+                    </div>
+                    <ChevronRightIcon className="w-5 h-5 text-gray-300 group-hover:text-tumbi-500 transition-colors" />
+                </a>
+                <a href={TELEGRAM_CHANNEL} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between p-4 bg-gray-50 dark:bg-dark-bg rounded-xl border border-gray-100 dark:border-dark-border hover:border-tumbi-300 transition-colors group">
+                    <div className="flex items-center space-x-3">
+                        <div className="w-10 h-10 bg-sky-100 dark:bg-sky-900/30 rounded-lg flex items-center justify-center text-sky-600 dark:text-sky-400 flex-shrink-0"><MessageCircleIcon className="w-5 h-5" /></div>
+                        <div>
+                            <p className="text-xs text-gray-400">{t.aboutTelegramChannel}</p>
+                            <p className="font-bold text-gray-900 dark:text-dark-text text-sm">t.me/tumbi_conmart</p>
+                        </div>
+                    </div>
+                    <ChevronRightIcon className="w-5 h-5 text-gray-300 group-hover:text-tumbi-500 transition-colors" />
+                </a>
+                <a href={WEBSITE} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between p-4 bg-gray-50 dark:bg-dark-bg rounded-xl border border-gray-100 dark:border-dark-border hover:border-tumbi-300 transition-colors group">
+                    <div className="flex items-center space-x-3">
+                        <div className="w-10 h-10 bg-tumbi-100 dark:bg-tumbi-900/30 rounded-lg flex items-center justify-center text-tumbi-600 dark:text-tumbi-400 flex-shrink-0"><TumbiLogo className="w-5 h-5" color="currentColor" /></div>
+                        <div>
+                            <p className="text-xs text-gray-400">{t.aboutVisitWebsite}</p>
+                            <p className="font-bold text-gray-900 dark:text-dark-text text-sm">tumbi.app</p>
+                        </div>
+                    </div>
+                    <ChevronRightIcon className="w-5 h-5 text-gray-300 group-hover:text-tumbi-500 transition-colors" />
+                </a>
+            </div>
+        </div>
+    );
+};
+
+// --- About / Help Modal ---
+export const AboutModal = ({ onClose, language }: { onClose: () => void, language: Language }) => {
+    const t = translations[language];
 
     return (
         <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
@@ -94,54 +151,8 @@ export const AboutModal = ({ onClose, language }: { onClose: () => void, languag
                     </div>
                     <button onClick={onClose} className="p-1 hover:bg-white/20 rounded-full transition-colors"><XIcon className="w-6 h-6" /></button>
                 </header>
-                <div className="p-6 overflow-y-auto space-y-5">
-                    <p className="text-sm text-gray-700 dark:text-dark-subtext leading-relaxed">{t.aboutTagline}</p>
-                    <p className="text-sm text-gray-700 dark:text-dark-subtext leading-relaxed">{t.aboutCta}</p>
-                    <p className="text-sm font-bold text-tumbi-600 dark:text-tumbi-400">{t.aboutGrow}</p>
-
-                    <div className="border-t border-gray-100 dark:border-dark-border pt-5 space-y-3">
-                        <h3 className="font-bold text-xs uppercase text-gray-400 flex items-center gap-2"><HelpCircleIcon className="w-4 h-4" />{t.aboutHelp}</h3>
-                        <a href={`tel:${PHONE}`} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-dark-bg rounded-xl border border-gray-100 dark:border-dark-border hover:border-tumbi-300 transition-colors group">
-                            <div className="flex items-center space-x-3">
-                                <div className="w-10 h-10 bg-tumbi-100 dark:bg-tumbi-900/30 rounded-lg flex items-center justify-center text-tumbi-600 dark:text-tumbi-400 flex-shrink-0"><PhoneIcon className="w-5 h-5" /></div>
-                                <div>
-                                    <p className="text-xs text-gray-400">{t.aboutCall}</p>
-                                    <p className="font-bold text-gray-900 dark:text-dark-text">{PHONE}</p>
-                                </div>
-                            </div>
-                            <ChevronRightIcon className="w-5 h-5 text-gray-300 group-hover:text-tumbi-500 transition-colors" />
-                        </a>
-                        <a href={TELEGRAM_GROUP} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between p-4 bg-gray-50 dark:bg-dark-bg rounded-xl border border-gray-100 dark:border-dark-border hover:border-tumbi-300 transition-colors group">
-                            <div className="flex items-center space-x-3">
-                                <div className="w-10 h-10 bg-sky-100 dark:bg-sky-900/30 rounded-lg flex items-center justify-center text-sky-600 dark:text-sky-400 flex-shrink-0"><MessageCircleIcon className="w-5 h-5" /></div>
-                                <div>
-                                    <p className="text-xs text-gray-400">{t.aboutTelegramGroup}</p>
-                                    <p className="font-bold text-gray-900 dark:text-dark-text text-sm">t.me/+7SxvEqsVjFM0Yjc8</p>
-                                </div>
-                            </div>
-                            <ChevronRightIcon className="w-5 h-5 text-gray-300 group-hover:text-tumbi-500 transition-colors" />
-                        </a>
-                        <a href={TELEGRAM_CHANNEL} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between p-4 bg-gray-50 dark:bg-dark-bg rounded-xl border border-gray-100 dark:border-dark-border hover:border-tumbi-300 transition-colors group">
-                            <div className="flex items-center space-x-3">
-                                <div className="w-10 h-10 bg-sky-100 dark:bg-sky-900/30 rounded-lg flex items-center justify-center text-sky-600 dark:text-sky-400 flex-shrink-0"><MessageCircleIcon className="w-5 h-5" /></div>
-                                <div>
-                                    <p className="text-xs text-gray-400">{t.aboutTelegramChannel}</p>
-                                    <p className="font-bold text-gray-900 dark:text-dark-text text-sm">t.me/tumbi_conmart</p>
-                                </div>
-                            </div>
-                            <ChevronRightIcon className="w-5 h-5 text-gray-300 group-hover:text-tumbi-500 transition-colors" />
-                        </a>
-                        <a href={WEBSITE} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between p-4 bg-gray-50 dark:bg-dark-bg rounded-xl border border-gray-100 dark:border-dark-border hover:border-tumbi-300 transition-colors group">
-                            <div className="flex items-center space-x-3">
-                                <div className="w-10 h-10 bg-tumbi-100 dark:bg-tumbi-900/30 rounded-lg flex items-center justify-center text-tumbi-600 dark:text-tumbi-400 flex-shrink-0"><TumbiLogo className="w-5 h-5" color="currentColor" /></div>
-                                <div>
-                                    <p className="text-xs text-gray-400">{t.aboutVisitWebsite}</p>
-                                    <p className="font-bold text-gray-900 dark:text-dark-text text-sm">tumbi.app</p>
-                                </div>
-                            </div>
-                            <ChevronRightIcon className="w-5 h-5 text-gray-300 group-hover:text-tumbi-500 transition-colors" />
-                        </a>
-                    </div>
+                <div className="p-6 overflow-y-auto">
+                    <AboutContent language={language} />
                 </div>
             </div>
         </div>
@@ -405,7 +416,206 @@ export const RecommendedCard: React.FC<{category: any, onClick: () => void}> = (
     </div>
 );
 
+// --- Recently Added Section (Horizontal Scroll) ---
+export const RecentlyAddedSection = ({ listings, onOpenListing, language }: {
+    listings: Listing[];
+    onOpenListing: (id: string) => void;
+    language: Language;
+}) => {
+    const t = translations[language];
+    const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+    const scroll = (direction: 'left' | 'right') => {
+        if (scrollContainerRef.current) {
+            const { scrollLeft, clientWidth } = scrollContainerRef.current;
+            const scrollTo = direction === 'left' ? scrollLeft - clientWidth : scrollLeft + clientWidth;
+            scrollContainerRef.current.scrollTo({ left: scrollTo, behavior: 'smooth' });
+        }
+    };
+
+    if (!listings || listings.length === 0) return null;
+
+    return (
+        <div className="mb-8 -mx-4 px-4 sm:mx-0 sm:px-0 group relative">
+            <div className="flex items-center justify-between mb-3 px-1">
+                <h2 className="text-base font-bold text-gray-900 dark:text-dark-text flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 bg-tumbi-500 rounded-full animate-pulse"></span>
+                    {t.recentlyAdded}
+                </h2>
+            </div>
+
+            {/* Desktop Arrows - Only visible on hover and lg+ screens */}
+            <button
+                onClick={() => scroll('left')}
+                className="hidden lg:flex absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 z-10 w-10 h-10 bg-white/90 dark:bg-dark-card/90 border border-gray-200 dark:border-dark-border rounded-full shadow-lg items-center justify-center text-tumbi-600 dark:text-tumbi-400 hover:bg-white dark:hover:bg-dark-border transition-all opacity-0 group-hover:opacity-100 group-hover:translate-x-0"
+                aria-label="Scroll left"
+            >
+                <ChevronLeftIcon className="w-6 h-6" />
+            </button>
+
+            <div
+                ref={scrollContainerRef}
+                className="flex gap-2.5 overflow-x-auto scrollbar-hide snap-x snap-mandatory pb-2"
+            >
+                {listings.map(item => (
+                    <div
+                        key={item.id}
+                        className="flex-shrink-0 w-24 sm:w-28 lg:w-[calc(100%/7-0.75rem)] snap-start cursor-pointer group/card"
+                        onClick={() => onOpenListing(String(item.id))}
+                    >
+                        <div className="bg-white dark:bg-dark-card rounded-xl overflow-hidden shadow-sm border border-gray-100 dark:border-dark-border group-hover/card:border-tumbi-200 transition-all h-full">
+                            <div className="aspect-square overflow-hidden bg-gray-50 dark:bg-dark-bg relative">
+                                <img
+                                    src={Array.isArray(item.imageUrls) && item.imageUrls.length > 0 ? item.imageUrls[0] : 'https://picsum.photos/200/200?random=' + item.id}
+                                    alt={item.title}
+                                    className="w-full h-full object-cover group-hover/card:scale-110 transition-transform duration-500"
+                                    loading="lazy"
+                                />
+                                {item.isVerified && (
+                                    <div className="absolute top-1 right-1 bg-white/90 dark:bg-dark-card/90 rounded-full p-0.5 text-blue-500 shadow-sm">
+                                        <VerifiedIcon className="w-2.5 h-2.5" />
+                                    </div>
+                                )}
+                            </div>
+                            <div className="p-1.5">
+                                <p className="text-[10px] font-bold text-tumbi-600 dark:text-tumbi-400 truncate">
+                                    {t.currency} {item.price.toLocaleString()}
+                                </p>
+                                <h3 className="text-[9px] font-medium text-gray-700 dark:text-dark-text line-clamp-1 leading-tight mt-0.5">
+                                    {item.title}
+                                </h3>
+                            </div>
+                        </div>
+                    </div>
+                ))}
+            </div>
+
+            <button
+                onClick={() => scroll('right')}
+                className="hidden lg:flex absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 z-10 w-10 h-10 bg-white/90 dark:bg-dark-card/90 border border-gray-200 dark:border-dark-border rounded-full shadow-lg items-center justify-center text-tumbi-600 dark:text-tumbi-400 hover:bg-white dark:hover:bg-dark-border transition-all opacity-0 group-hover:opacity-100 group-hover:translate-x-0"
+                aria-label="Scroll right"
+            >
+                <ChevronRightIcon className="w-6 h-6" />
+            </button>
+        </div>
+    );
+};
+
+// --- Desktop Filter Sidebar ---
+export const DesktopSidebar = ({
+    selectedMainCategory,
+    onSelectMain,
+    selectedSubCategory,
+    onSelectSub,
+    language
+}: {
+    selectedMainCategory: string;
+    onSelectMain: (slug: string) => void;
+    selectedSubCategory: string;
+    onSelectSub: (value: string) => void;
+    language: Language;
+}) => {
+    const t = translations[language];
+    const categories = getCategories(language);
+
+    // Manage which main categories are currently expanded
+    const [expandedSlugs, setExpandedSlugs] = useState<Set<string>>(new Set());
+
+    // Keep expansion in sync with selected category
+    useEffect(() => {
+        if (selectedMainCategory !== 'all') {
+            setExpandedSlugs(prev => {
+                const next = new Set(prev);
+                if (!next.has(selectedMainCategory)) {
+                    next.add(selectedMainCategory);
+                    return next;
+                }
+                return prev;
+            });
+        }
+    }, [selectedMainCategory]);
+
+    const toggleExpand = (slug: string) => {
+        setExpandedSlugs(prev => {
+            const next = new Set(prev);
+            if (next.has(slug)) next.delete(slug);
+            else next.add(slug);
+            return next;
+        });
+    };
+
+    return (
+        <div className="hidden lg:block w-72 flex-shrink-0 bg-white dark:bg-dark-card rounded-2xl border border-gray-100 dark:border-dark-border p-4 h-fit sticky top-24 shadow-sm">
+            <h2 className="text-lg font-bold text-gray-900 dark:text-dark-text mb-4 px-2">{t.category}</h2>
+            <div className="space-y-1.5 max-h-[calc(100vh-160px)] overflow-y-auto scrollbar-hide pr-1">
+                {categories.map(cat => {
+                    const isMainSelected = selectedMainCategory === cat.slug;
+                    const subCats = getSubCategories(language, cat.slug);
+                    const hasSubs = subCats.length > 0;
+                    const isExpanded = expandedSlugs.has(cat.slug);
+
+                    return (
+                        <div key={cat.slug} className="space-y-1">
+                            <div
+                                className={`group flex items-center justify-between p-3 rounded-xl cursor-pointer transition-all duration-200 ${isMainSelected ? 'bg-tumbi-600 text-white shadow-md shadow-tumbi-200 dark:shadow-none' : 'text-gray-600 dark:text-dark-subtext hover:bg-tumbi-50 dark:hover:bg-dark-bg hover:text-tumbi-700 dark:hover:text-tumbi-400'}`}
+                                onClick={() => {
+                                    onSelectMain(cat.slug);
+                                    if (hasSubs) toggleExpand(cat.slug);
+                                }}
+                            >
+                                <div className="flex items-center gap-3">
+                                    <span className={isMainSelected ? 'text-white' : 'text-gray-400 group-hover:text-tumbi-500'}>{cat.icon}</span>
+                                    <span className={`text-sm ${isMainSelected ? 'font-black' : 'font-bold'}`}>{cat.name}</span>
+                                </div>
+                                {hasSubs && (
+                                    <div className={`p-1 rounded-md transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`}>
+                                        {isExpanded ? (
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                        ) : (
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+
+                            {isExpanded && hasSubs && (
+                                <div className="ml-9 space-y-1 py-1 animate-in slide-in-from-top-2 duration-300">
+                                    <div
+                                        className={`text-xs font-bold p-2.5 rounded-lg cursor-pointer transition-all ${isMainSelected && selectedSubCategory === 'all' ? 'text-tumbi-600 bg-tumbi-50 dark:text-tumbi-400 dark:bg-tumbi-900/30' : 'text-gray-500 dark:text-dark-subtext/70 hover:text-tumbi-600 dark:hover:text-tumbi-400 hover:bg-gray-50 dark:hover:bg-dark-bg'}`}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            onSelectMain(cat.slug);
+                                            onSelectSub('all');
+                                        }}
+                                    >
+                                        {t.allAds} {cat.name}
+                                    </div>
+                                    {subCats.map(sub => (
+                                        <div
+                                            key={sub.value}
+                                            className={`text-xs font-medium p-2.5 rounded-lg cursor-pointer transition-all ${isMainSelected && selectedSubCategory === sub.value ? 'text-tumbi-600 bg-tumbi-50 dark:text-tumbi-400 dark:bg-tumbi-900/30 font-bold' : 'text-gray-500 dark:text-dark-subtext/70 hover:text-tumbi-600 dark:hover:text-tumbi-400 hover:bg-gray-50 dark:hover:bg-dark-bg'}`}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                onSelectMain(cat.slug);
+                                                onSelectSub(sub.value);
+                                            }}
+                                        >
+                                            {sub.label}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+        </div>
+    );
+};
+
 // --- Add/Edit Listing Form ---
+
+
 interface AddListingProps { onClose: () => void; onSubmit: (listingData: any, imageUrls: string[]) => void; onUploadPhotos: (photos: File[]) => Promise<{ imageUrls: string[] }>; initialData?: Listing; userPhone?: string; isSubmitting?: boolean; language: Language; }
 export const AddListingForm = ({ onClose, onSubmit, onUploadPhotos, initialData, userPhone, isSubmitting = false, language }: AddListingProps) => {
     const t = translations[language];
@@ -555,8 +765,8 @@ export const AddListingForm = ({ onClose, onSubmit, onUploadPhotos, initialData,
     );
 };
 
-// --- Edit Profile Modal ---
-export const EditProfileModal = ({ user, onClose, onSave, language }: { user: User, onClose: () => void, onSave: (data: { name: string, email: string, location: string, companyName?: string, profileImage?: string }) => void, language: Language }) => {
+// --- Edit Profile Form ---
+export const EditProfileForm = ({ user, onSave, language }: { user: User, onSave: (data: { name: string, email: string, location: string, companyName?: string, profileImage?: string }) => void, language: Language }) => {
     const t = translations[language];
     const [formData, setFormData] = useState({ name: user.name, email: user.email || '', location: user.location, companyName: user.companyName || '', profileImage: user.profileImage || '' });
     const [isLoading, setIsLoading] = useState(false);
@@ -578,22 +788,58 @@ export const EditProfileModal = ({ user, onClose, onSave, language }: { user: Us
     };
 
     return (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-            <div className="bg-white dark:bg-dark-card rounded-2xl w-full max-sm overflow-hidden shadow-2xl relative">
-                <button onClick={onClose} className="absolute top-4 right-4 p-2 hover:bg-gray-100 rounded-full text-gray-500"><XIcon className="w-5 h-5" /></button>
-                <div className="p-8">
-                    <div className="text-center mb-6">
-                        <div className="relative inline-block mb-4"><Avatar src={formData.profileImage} name={formData.name} size="xl" /><button type="button" onClick={() => profileInputRef.current?.click()} className="absolute bottom-0 right-0 bg-tumbi-600 text-white p-1.5 rounded-full"><CameraIcon className="w-3.5 h-3.5" /></button></div>
-                        <input type="file" ref={profileInputRef} className="hidden" accept="image/*" onChange={handleProfileImageUpload} />
-                        <h2 className="text-2xl font-bold dark:text-dark-text">{t.editProfile}</h2>
+        <div className="max-w-xl mx-auto">
+            <div className="text-center mb-8">
+                <div className="relative inline-block group">
+                    <Avatar src={formData.profileImage} name={formData.name} size="xl" />
+                    <button type="button" onClick={() => profileInputRef.current?.click()} className="absolute bottom-0 right-0 bg-tumbi-600 text-white p-2 rounded-full shadow-lg hover:scale-110 active:scale-95 transition-all">
+                        <CameraIcon className="w-4 h-4" />
+                    </button>
+                    {isUploadingImage && (
+                        <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center">
+                            <RefreshCwIcon className="w-6 h-6 text-white animate-spin" />
+                        </div>
+                    )}
+                </div>
+                <input type="file" ref={profileInputRef} className="hidden" accept="image/*" onChange={handleProfileImageUpload} />
+            </div>
+            <form onSubmit={(e) => { e.preventDefault(); setIsLoading(true); onSave(formData); setIsLoading(false); }} className="space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">{t.fullName}</label>
+                        <input required className="w-full border border-gray-300 dark:border-dark-border rounded-xl p-3.5 text-sm bg-white dark:bg-dark-bg dark:text-dark-text focus:ring-2 focus:ring-tumbi-500 outline-none transition-all" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
                     </div>
-                    <form onSubmit={(e) => { e.preventDefault(); setIsLoading(true); onSave(formData); setIsLoading(false); }} className="space-y-4">
-                        <div className="space-y-1"><label className="text-[10px] font-bold text-gray-400 uppercase ml-1">{t.fullName}</label><input required className="w-full border border-gray-300 dark:border-dark-border rounded-lg p-3 text-sm bg-white dark:bg-dark-bg dark:text-dark-text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} /></div>
-                        <div className="space-y-1"><label className="text-[10px] font-bold text-gray-400 uppercase ml-1">{t.companyName}</label><input className="w-full border border-gray-300 dark:border-dark-border rounded-lg p-3 text-sm bg-white dark:bg-dark-bg dark:text-dark-text" value={formData.companyName} onChange={e => setFormData({...formData, companyName: e.target.value})} /></div>
-                        <div className="space-y-1"><label className="text-[10px] font-bold text-gray-400 uppercase ml-1">{t.email}</label><input type="email" className="w-full border border-gray-300 dark:border-dark-border rounded-lg p-3 text-sm bg-white dark:bg-dark-bg dark:text-dark-text" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} /></div>
-                        <div className="space-y-1"><label className="text-[10px] font-bold text-gray-400 uppercase ml-1">{t.location}</label><select className="w-full border border-gray-300 dark:border-dark-border rounded-lg p-3 text-sm bg-white dark:bg-dark-bg dark:text-dark-text" value={formData.location} onChange={e => setFormData({...formData, location: e.target.value})}>{getCities(language).map(city => <option key={city} value={city}>{city}</option>)}</select></div>
-                        <button type="submit" className="w-full bg-tumbi-600 text-white font-bold py-3 rounded-lg flex justify-center">{isLoading ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : t.saveChanges}</button>
-                    </form>
+                    <div className="space-y-1">
+                        <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">{t.companyName}</label>
+                        <input className="w-full border border-gray-300 dark:border-dark-border rounded-xl p-3.5 text-sm bg-white dark:bg-dark-bg dark:text-dark-text focus:ring-2 focus:ring-tumbi-500 outline-none transition-all" value={formData.companyName} onChange={e => setFormData({...formData, companyName: e.target.value})} />
+                    </div>
+                </div>
+                <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">{t.email}</label>
+                    <input type="email" className="w-full border border-gray-300 dark:border-dark-border rounded-xl p-3.5 text-sm bg-white dark:bg-dark-bg dark:text-dark-text focus:ring-2 focus:ring-tumbi-500 outline-none transition-all" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} />
+                </div>
+                <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-gray-400 uppercase ml-1">{t.location}</label>
+                    <select className="w-full border border-gray-300 dark:border-dark-border rounded-xl p-3.5 text-sm bg-white dark:bg-dark-bg dark:text-dark-text focus:ring-2 focus:ring-tumbi-500 outline-none transition-all cursor-pointer" value={formData.location} onChange={e => setFormData({...formData, location: e.target.value})}>
+                        {getCities(language).map(city => <option key={city} value={city}>{city}</option>)}
+                    </select>
+                </div>
+                <button type="submit" className="w-full bg-tumbi-600 text-white font-bold py-4 rounded-xl flex justify-center shadow-lg shadow-tumbi-200 dark:shadow-none hover:bg-tumbi-700 active:scale-[0.98] transition-all">
+                    {isLoading ? <RefreshCwIcon className="w-6 h-6 animate-spin" /> : t.saveChanges}
+                </button>
+            </form>
+        </div>
+    );
+};
+
+// --- Edit Profile Modal ---
+export const EditProfileModal = ({ user, onClose, onSave, language }: { user: User, onClose: () => void, onSave: (data: { name: string, email: string, location: string, companyName?: string, profileImage?: string }) => void, language: Language }) => {
+    return (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+            <div className="bg-white dark:bg-dark-card rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl relative animate-in zoom-in-95 duration-200">
+                <button onClick={onClose} className="absolute top-4 right-4 p-2 hover:bg-gray-100 dark:hover:bg-dark-bg rounded-full text-gray-500 transition-colors z-10"><XIcon className="w-5 h-5" /></button>
+                <div className="p-8 pt-10">
+                    <EditProfileForm user={user} onSave={onSave} language={language} />
                 </div>
             </div>
         </div>
@@ -688,8 +934,8 @@ export const MessagesView = ({ user, onOpenChat, onUnreadCountChange, language }
 };
 
 // --- Profile View ---
-export const ProfileView = ({ user, listings, onLogout, onOpenListing, onEditListing, onDeleteListing, onEditProfile, onOpenAbout, language }: { user: User, listings: Listing[], onLogout: () => void, onOpenListing: (id: string) => void, onEditListing: (listing: Listing) => void, onDeleteListing: (id: string) => void, onEditProfile: () => void, onOpenAbout: () => void, language: Language }) => {
-    const [subPage, setSubPage] = useState<'main' | 'my-listings'>('main');
+export const ProfileView = ({ user, listings, onLogout, onOpenListing, onEditListing, onDeleteListing, onEditProfile, onSaveProfile, onOpenAbout, language }: { user: User, listings: Listing[], onLogout: () => void, onOpenListing: (id: string) => void, onEditListing: (listing: Listing) => void, onDeleteListing: (id: string) => void, onEditProfile: () => void, onSaveProfile: (data: any) => void, onOpenAbout: () => void, language: Language }) => {
+    const [subPage, setSubPage] = useState<'main' | 'my-listings' | 'settings' | 'about'>('main');
     const [userListings, setUserListings] = useState<Listing[]>([]);
     const t = translations[language];
     
@@ -705,32 +951,162 @@ export const ProfileView = ({ user, listings, onLogout, onOpenListing, onEditLis
     
     const myListings = userListings.length > 0 ? userListings : listings.filter(l => l.sellerId === String(user.id));
     
-    if (subPage === 'my-listings') {
+    const menuItems = [
+        { id: 'my-listings', label: user?.isAdmin ? t.allAds : t.myAds, icon: <BookmarkIcon className="w-5 h-5" /> },
+        { id: 'settings', label: t.editProfile, icon: <UserIcon className="w-5 h-5" /> },
+        { id: 'about', label: t.aboutHelp, icon: <HelpCircleIcon className="w-5 h-5" /> },
+    ];
+
+    const renderMobileView = () => {
+        if (subPage === 'my-listings') {
+            return (
+                <div className="max-w-4xl mx-auto p-4 pb-24">
+                    <div className="flex items-center space-x-4 mb-6"><button onClick={() => setSubPage('main')} className="p-2 hover:bg-gray-100 dark:hover:bg-dark-bg rounded-full transition-colors"><ChevronLeftIcon className="w-6 h-6 dark:text-dark-text" /></button><h2 className="text-2xl font-bold dark:text-dark-text">{user?.isAdmin ? t.allAds : t.myAds}</h2></div>
+                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">{myListings.map(item => (<ListingCard key={item.id} listing={item} onClick={() => onOpenListing(String(item.id))} showActions={true} onEdit={onEditListing} onDelete={onDeleteListing} language={language} />))}</div>
+                </div>
+            );
+        }
+
         return (
-            <div className="max-w-4xl mx-auto p-4 pb-24">
-                <div className="flex items-center space-x-4 mb-6"><button onClick={() => setSubPage('main')} className="p-2 hover:bg-gray-100 rounded-full transition-colors"><ChevronLeftIcon className="w-6 h-6 dark:text-dark-text" /></button><h2 className="text-2xl font-bold dark:text-dark-text">{user?.isAdmin ? t.allAds : t.myAds}</h2></div>
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">{myListings.map(item => (<ListingCard key={item.id} listing={item} onClick={() => onOpenListing(String(item.id))} showActions={true} onEdit={onEditListing} onDelete={onDeleteListing} language={language} />))}</div>
+            <div className="max-w-4xl mx-auto p-4 pb-24 lg:hidden">
+                <div className="bg-white dark:bg-dark-card rounded-xl p-6 mb-6 flex items-center space-x-4 shadow-sm border border-gray-100 dark:border-dark-border">
+                    <Avatar src={user.profileImage} name={user.name} size="xl" />
+                    <div className="flex-1 min-w-0">
+                        <h2 className="text-xl font-bold dark:text-dark-text truncate">{user.companyName || user.name}</h2>
+                        <p className="text-gray-400 text-xs mt-1">{user.location} • {user.phone}</p>
+                    </div>
+                    <button onClick={onEditProfile} className="p-2 bg-gray-50 dark:bg-dark-bg rounded-full text-gray-500 hover:text-tumbi-600 transition-colors"><SettingsIcon className="w-5 h-5" /></button>
+                </div>
+                <div className="space-y-2">
+                    {menuItems.map(item => (
+                        <button key={item.id} onClick={() => {
+                            if (item.id === 'settings') onEditProfile();
+                            else if (item.id === 'about') onOpenAbout();
+                            else setSubPage(item.id as any);
+                        }} className="w-full flex items-center justify-between p-4 bg-white dark:bg-dark-card rounded-xl border border-gray-100 dark:border-dark-border font-bold text-gray-700 dark:text-dark-text hover:border-tumbi-200 transition-all group">
+                            <div className="flex items-center gap-3">
+                                <span className="text-gray-400 group-hover:text-tumbi-600 transition-colors">{item.icon}</span>
+                                <span>{item.label}</span>
+                            </div>
+                            <ChevronRightIcon className="w-5 h-5 opacity-30" />
+                        </button>
+                    ))}
+                    <button onClick={onLogout} className="w-full flex items-center p-4 bg-white dark:bg-dark-card rounded-xl border border-red-100 dark:border-red-900/30 text-red-600 font-bold hover:bg-red-50 dark:hover:bg-red-950/20 transition-all">
+                        <div className="flex items-center gap-3">
+                            <LogOutIcon className="w-5 h-5" />
+                            <span>{t.logout}</span>
+                        </div>
+                    </button>
+                </div>
             </div>
         );
-    }
+    };
+
+    const renderDesktopView = () => {
+        const activeItem = subPage === 'main' ? 'my-listings' : subPage;
+
+        return (
+            <div className="hidden lg:flex max-w-7xl mx-auto gap-8 p-4 pt-8">
+                {/* Sidebar */}
+                <div className="w-80 flex-shrink-0 space-y-4">
+                    <div className="bg-white dark:bg-dark-card rounded-2xl border border-gray-100 dark:border-dark-border p-8 text-center relative shadow-sm">
+                        <div className="absolute top-4 right-4 flex items-center gap-1.5 text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                            <span>{t.select}</span>
+                            <SettingsIcon className="w-4 h-4" />
+                        </div>
+                        <div className="inline-block relative mb-4">
+                            <Avatar src={user.profileImage} name={user.name} size="xl" />
+                        </div>
+                        <h2 className="text-xl font-black text-gray-900 dark:text-dark-text truncate px-2">{user.companyName || user.name}</h2>
+                        <p className="text-gray-400 text-sm mt-1">{user.phone}</p>
+                    </div>
+
+                    <div className="bg-white dark:bg-dark-card rounded-2xl border border-gray-100 dark:border-dark-border overflow-hidden shadow-sm">
+                        <div className="divide-y divide-gray-50 dark:divide-dark-border">
+                            {menuItems.map(item => (
+                                <button
+                                    key={item.id}
+                                    onClick={() => {
+                                        if (item.id === 'settings') onEditProfile();
+                                        else if (item.id === 'about') onOpenAbout();
+                                        else setSubPage(item.id as any);
+                                    }}
+                                    className={`w-full flex items-center gap-3 px-6 py-4 transition-all ${activeItem === item.id ? 'bg-tumbi-50 text-tumbi-700 dark:bg-tumbi-900/30 dark:text-tumbi-400' : 'text-gray-600 dark:text-dark-subtext hover:bg-gray-50 dark:hover:bg-dark-bg'}`}
+                                >
+                                    <span className={activeItem === item.id ? 'text-tumbi-600' : 'text-gray-400'}>{item.icon}</span>
+                                    <span className="text-sm font-bold">{item.label}</span>
+                                </button>
+                            ))}
+                            <button
+                                onClick={onLogout}
+                                className="w-full flex items-center gap-3 px-6 py-4 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 transition-all font-bold"
+                            >
+                                <LogOutIcon className="w-5 h-5" />
+                                <span className="text-sm">{t.logout}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Content Area */}
+                <div className="flex-1 bg-white dark:bg-dark-card rounded-3xl border border-gray-100 dark:border-dark-border shadow-sm min-h-[600px] flex flex-col">
+                    <header className="px-8 py-6 border-b border-gray-50 dark:border-dark-border">
+                        <h2 className="text-2xl font-black text-gray-900 dark:text-dark-text">
+                            {menuItems.find(i => i.id === activeItem)?.label}
+                        </h2>
+                    </header>
+                    <div className="flex-1 p-8 overflow-y-auto">
+                        {activeItem === 'my-listings' && (
+                            <>
+                                {myListings.length === 0 ? (
+                                    <div className="h-full flex flex-col items-center justify-center text-center space-y-6">
+                                        <div className="w-64 h-48 bg-gray-50 dark:bg-dark-bg rounded-full flex items-center justify-center relative opacity-50">
+                                             <svg className="w-32 h-32 text-gray-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2L2 22"/><path d="M2 2l20 20"/></svg>
+                                             <div className="absolute -top-4 right-0 w-24 h-12 bg-tumbi-100 dark:bg-tumbi-900/40 rounded-full blur-xl animate-pulse"></div>
+                                        </div>
+                                        <div>
+                                            <p className="text-lg font-bold text-gray-500 dark:text-dark-subtext">There are no adverts yet.</p>
+                                            <p className="text-sm text-gray-400">Create new one now!</p>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="grid grid-cols-2 xl:grid-cols-3 gap-4">
+                                        {myListings.map(item => (
+                                            <ListingCard
+                                                key={item.id}
+                                                listing={item}
+                                                onClick={() => onOpenListing(String(item.id))}
+                                                showActions={true}
+                                                onEdit={onEditListing}
+                                                onDelete={onDeleteListing}
+                                                language={language}
+                                            />
+                                        ))}
+                                    </div>
+                                )}
+                            </>
+                        )}
+                        {activeItem === 'settings' && (
+                            <div className="animate-in fade-in slide-in-from-right-4 duration-300">
+                                <EditProfileForm user={user} onSave={onSaveProfile} language={language} />
+                            </div>
+                        )}
+                        {activeItem === 'about' && (
+                            <div className="animate-in fade-in slide-in-from-right-4 duration-300 max-w-2xl mx-auto">
+                                <AboutContent language={language} />
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+        );
+    };
 
     return (
-        <div className="max-w-4xl mx-auto p-4 pb-24">
-            <div className="bg-white dark:bg-dark-card rounded-xl p-6 mb-6 flex items-center space-x-4">
-                <Avatar src={user.profileImage} name={user.name} size="xl" />
-                <div className="flex-1 min-w-0">
-                    <h2 className="text-xl font-bold dark:text-dark-text truncate">{user.companyName || user.name}</h2>
-                    <p className="text-gray-400 text-xs mt-1">{user.location} • {user.phone}</p>
-                </div>
-                <button onClick={onEditProfile} className="p-2 bg-gray-50 dark:bg-dark-bg rounded-full text-gray-500"><SettingsIcon className="w-5 h-5" /></button>
-            </div>
-            <div className="space-y-2">
-                <button onClick={() => setSubPage('my-listings')} className="w-full flex items-center justify-between p-4 bg-white dark:bg-dark-card rounded-lg border font-medium text-gray-700 dark:text-dark-text"><span>{user?.isAdmin ? t.allAds : t.myAds}</span><ChevronRightIcon className="w-5 h-5 opacity-30" /></button>
-                <button onClick={onEditProfile} className="w-full flex items-center justify-between p-4 bg-white dark:bg-dark-card rounded-lg border font-medium text-gray-700 dark:text-dark-text"><span>{t.editProfile}</span><ChevronRightIcon className="w-5 h-5 opacity-30" /></button>
-                <button onClick={onOpenAbout} className="w-full flex items-center justify-between p-4 bg-white dark:bg-dark-card rounded-lg border font-medium text-gray-700 dark:text-dark-text"><span className="flex items-center gap-2"><HelpCircleIcon className="w-5 h-5 text-tumbi-600" />{t.aboutHelp}</span><ChevronRightIcon className="w-5 h-5 opacity-30" /></button>
-                <button onClick={onLogout} className="w-full flex items-center p-4 bg-white dark:bg-dark-card rounded-lg border text-red-600 font-bold">{t.logout}</button>
-            </div>
-        </div>
+        <>
+            {renderMobileView()}
+            {renderDesktopView()}
+        </>
     );
 };
 
@@ -783,7 +1159,7 @@ export const ChatConversationView = ({ session, user, onBack, embedded = false, 
     );
 };
 
-// --- Detail View ---
+// --- Detail View (Redesigned) ---
 export const DetailView = ({ listing, onBack, isSaved, onToggleSave, user, onEdit, onChat, onOpenVendor, language }: { listing: Listing | null; onBack: () => void; isSaved: boolean; onToggleSave: (id: string) => void; user: User | null; onEdit: (listing: Listing) => void; onChat: (listing: Listing) => void; onOpenVendor?: (id: string) => void; language: Language }) => {
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
     const [touchStart, setTouchStart] = useState<number | null>(null);
@@ -791,15 +1167,34 @@ export const DetailView = ({ listing, onBack, isSaved, onToggleSave, user, onEdi
     const [loadedImages, setLoadedImages] = useState<Set<number>>(new Set());
     const t = translations[language];
 
-    if (!listing) return <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"><RefreshCwIcon className="w-10 h-10 text-white animate-spin" /></div>;
+    // Compute safe defaults from listing or fallbacks - ALL hooks must run before any early return
+    const safeListing = listing || {
+        id: '0',
+        title: '',
+        price: 0,
+        unit: 'pcs',
+        location: '',
+        mainCategory: '',
+        subCategory: '',
+        description: '',
+        imageUrls: [],
+        createdAt: new Date(),
+        sellerName: '',
+        sellerId: undefined,
+        sellerPhone: undefined,
+        sellerImage: undefined,
+        sellerCompanyName: undefined,
+        isVerified: false,
+        contact_phone: undefined
+    } as Listing;
 
-    const isOwner = user && String(user.id) === listing.sellerId;
-    const imageUrls = Array.isArray(listing.imageUrls) ? listing.imageUrls : [];
-    const { mainLabel, subLabel } = getCategoryLabel(listing.mainCategory, listing.subCategory, language);
+    const isOwner = !!(user && safeListing.sellerId && String(user.id) === String(safeListing.sellerId));
+    const imageUrls = Array.isArray(safeListing.imageUrls) && safeListing.imageUrls.length > 0 ? safeListing.imageUrls : ['https://picsum.photos/800/600?random=42'];
+    const { mainLabel, subLabel } = getCategoryLabel(safeListing.mainCategory, safeListing.subCategory, language);
 
-    // Preload adjacent images so swiping is instant
+    // Preload adjacent images for instant swiping
     useEffect(() => {
-        if (imageUrls.length <= 1) return;
+        if (!listing || imageUrls.length <= 1) return;
         const nextIdx = (currentImageIndex + 1) % imageUrls.length;
         const prevIdx = (currentImageIndex - 1 + imageUrls.length) % imageUrls.length;
         [nextIdx, prevIdx].forEach(idx => {
@@ -809,7 +1204,7 @@ export const DetailView = ({ listing, onBack, isSaved, onToggleSave, user, onEdi
                 img.onload = () => setLoadedImages(prev => new Set(prev).add(idx));
             }
         });
-    }, [currentImageIndex, imageUrls, loadedImages]);
+    }, [currentImageIndex, imageUrls, loadedImages, listing]);
 
     // Swipe Logic
     const minSwipeDistance = 50;
@@ -828,10 +1223,10 @@ export const DetailView = ({ listing, onBack, isSaved, onToggleSave, user, onEdi
     // Share logic
     const handleShare = async () => {
         try {
-            const shareUrl = `${window.location.origin}/?listing=${listing.shareSlug || listing.id}`;
+            const shareUrl = `${window.location.origin}/?listing=${safeListing.shareSlug || safeListing.id}`;
             await Share.share({
-                title: listing.title,
-                text: `${listing.title} - ${t.currency} ${listing.price.toLocaleString()}\nCheck this out on Tumbi!`,
+                title: safeListing.title,
+                text: `${safeListing.title} - ${t.currency} ${safeListing.price.toLocaleString()}\nCheck this out on Tumbi!`,
                 url: shareUrl,
                 dialogTitle: 'Share Listing',
             });
@@ -845,118 +1240,322 @@ export const DetailView = ({ listing, onBack, isSaved, onToggleSave, user, onEdi
         return digits.length >= 9;
     };
 
-    const listingPhone = listing.contact_phone;
-    const sellerPhone = listing.sellerPhone;
+    const listingPhone = safeListing.contact_phone;
+    const sellerPhone = safeListing.sellerPhone;
     const callNumber = isValidPhone(listingPhone) ? listingPhone : sellerPhone;
 
-    return (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-2 backdrop-blur-sm">
-            <div className="bg-white dark:bg-dark-bg w-full max-w-4xl max-h-[95vh] rounded-2xl shadow-2xl flex flex-col md:flex-row overflow-hidden relative">
-                <div className="absolute top-4 right-4 z-[60] flex space-x-2">
-                    <button onClick={handleShare} className="p-2 bg-black/20 text-white rounded-full hover:bg-black/40 transition-colors"><ShareIcon className="w-5 h-5" /></button>
-                    <button onClick={onBack} className="p-2 bg-black/20 text-white rounded-full hover:bg-black/40 transition-colors"><XIcon className="w-5 h-5" /></button>
+    // Format date for "posted X ago"
+    const formatTimeAgo = (date: Date | string) => {
+        const d = new Date(date);
+        const diff = Date.now() - d.getTime();
+        const mins = Math.floor(diff / 60000);
+        if (mins < 1) return t.justNow;
+        if (mins < 60) return `${mins} ${t.minsAgo}`;
+        const hours = Math.floor(mins / 60);
+        if (hours < 24) return `${hours} ${t.hoursAgo}`;
+        const days = Math.floor(hours / 24);
+        return `${days} ${t.daysAgo}`;
+    };
+
+    // Show loading state when listing is not yet loaded (e.g. external shared link)
+    if (!listing) {
+        return (
+            <div className="fixed inset-0 z-50 bg-white dark:bg-dark-bg flex flex-col items-center justify-center animate-in fade-in duration-200">
+                <div className="w-20 h-20 mb-6 rounded-3xl bg-tumbi-50 dark:bg-tumbi-900/30 flex items-center justify-center">
+                    <RefreshCwIcon className="w-10 h-10 text-tumbi-600 animate-spin" />
                 </div>
-                
-                {/* Image Section */}
-                <div className="w-full md:w-3/5 h-[40vh] md:h-auto bg-black flex items-center justify-center relative group select-none"
-                    onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
-                    
-                    {/* Color/Blur placeholder shown while image loads */}
-                    {!loadedImages.has(currentImageIndex) && (
-                        <div className="absolute inset-0 flex items-center justify-center">
-                            <div className="w-full h-full bg-gradient-to-br from-tumbi-900/60 via-tumbi-800/40 to-gray-900/60 animate-pulse"></div>
-                            <RefreshCwIcon className="w-8 h-8 text-white/60 animate-spin absolute" />
-                        </div>
-                    )}
-                    <img 
-                        src={imageUrls[currentImageIndex]} 
-                        alt={listing.title} 
-                        className={`max-h-full max-w-full object-contain transition-opacity duration-300 ${loadedImages.has(currentImageIndex) ? 'opacity-100' : 'opacity-0'}`} 
-                        draggable="false"
-                        onLoad={() => setLoadedImages(prev => new Set(prev).add(currentImageIndex))}
-                    />
-                    
-                    {/* Preloaded adjacent image shown as blurry preview behind current */}
-                    {imageUrls.length > 1 && !loadedImages.has(currentImageIndex) && (
-                        <img 
-                            src={imageUrls[(currentImageIndex + 1) % imageUrls.length]} 
-                            alt="" 
-                            className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-40"
-                            draggable="false"
-                            aria-hidden="true"
-                        />
-                    )}
-                    
-                    {/* PC Navigation Buttons */}
-                    {imageUrls.length > 1 && (
-                        <>
-                            <button onClick={(e) => { e.stopPropagation(); prevImage(); }} className="hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-black/30 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/50">
-                                <ChevronLeftIcon className="w-6 h-6" />
-                            </button>
-                            <button onClick={(e) => { e.stopPropagation(); nextImage(); }} className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-black/30 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/50">
-                                <ChevronRightIcon className="w-6 h-6" />
-                            </button>
-                            
-                            {/* Dots Indicator */}
-                            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex space-x-1.5">
-                                {imageUrls.map((_, i) => (
-                                    <div key={i} className={`w-1.5 h-1.5 rounded-full transition-all ${i === currentImageIndex ? 'bg-white w-4' : 'bg-white/40'}`} />
-                                ))}
-                            </div>
-                        </>
-                    )}
+                <h2 className="text-xl font-bold text-gray-900 dark:text-dark-text mb-2">Loading Listing</h2>
+                <p className="text-sm text-gray-500 dark:text-dark-subtext max-w-xs text-center">Fetching listing details...</p>
+            </div>
+        );
+    }
+
+    // Shared content blocks used in both mobile and desktop layouts
+    const renderContentSection = () => (
+        <>
+            {/* Category badges + views */}
+            <div className="flex items-center justify-between pt-5 pb-3">
+                <div className="flex flex-wrap gap-1.5">
+                    <span className="px-2.5 py-1 bg-gray-100 dark:bg-dark-border text-[10px] font-bold uppercase tracking-wide rounded-md text-gray-600 dark:text-dark-text">{mainLabel}</span>
+                    <span className="px-2.5 py-1 bg-tumbi-50 dark:bg-tumbi-900/30 text-tumbi-600 dark:text-tumbi-400 text-[10px] font-bold uppercase tracking-wide rounded-md">{subLabel}</span>
                 </div>
+                {safeListing.views !== undefined && (
+                    <div className="flex items-center space-x-1 text-xs text-gray-400 dark:text-dark-subtext">
+                        <EyeIcon className="w-3.5 h-3.5" />
+                        <span>{formatViews(safeListing.views)}</span>
+                    </div>
+                )}
+            </div>
 
-                <div className="flex-1 flex flex-col bg-white dark:bg-dark-card overflow-hidden">
-                    <div className="flex-1 overflow-y-auto p-6 space-y-4">
-                        <div className="flex items-center justify-between">
-                            <div className="flex gap-1">
-                                <span className="px-2 py-1 bg-gray-100 dark:bg-dark-border text-[9px] font-bold uppercase rounded text-gray-600 dark:text-dark-text">{mainLabel}</span>
-                                <span className="px-2 py-1 bg-tumbi-50 dark:bg-tumbi-900/30 text-tumbi-600 text-[9px] font-bold uppercase rounded">{subLabel}</span>
-                            </div>
-                            <button onClick={() => onToggleSave(String(listing.id))} className={`p-2 rounded-full ${isSaved ? 'text-tumbi-600' : 'text-gray-400'}`}><BookmarkIcon className="w-6 h-6" filled={isSaved} /></button>
-                        </div>
-                        
-                        <div className="flex items-start justify-between">
-                            <h1 className="text-2xl font-bold dark:text-dark-text leading-tight">{listing.title}</h1>
-                            {listing.isVerified && <div className="ml-2 text-blue-500"><VerifiedIcon className="w-6 h-6" /></div>}
-                        </div>
+            {/* Title */}
+            <div className="flex items-start gap-2">
+                <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-dark-text leading-snug flex-1">{safeListing.title}</h1>
+                {safeListing.isVerified && <VerifiedIcon className="w-5 h-5 text-blue-500 flex-shrink-0 mt-1" />}
+            </div>
 
-                        <div className="text-2xl font-black text-tumbi-600">{t.currency} {listing.price.toLocaleString()} <span className="text-sm font-normal text-gray-500">/{getUnitDisplay(listing.unit, language)}</span></div>
-                        
-                        <div className="flex items-center space-x-2 text-sm text-gray-500"><MapPinIcon className="w-4 h-4" /><span>{listing.location}</span></div>
-                        
-                        {callNumber && (
-                            <div className="flex items-center space-x-2 text-sm text-tumbi-600 font-bold bg-tumbi-50 dark:bg-tumbi-900/20 p-3 rounded-xl border border-tumbi-100 dark:border-tumbi-800">
-                                <PhoneIcon className="w-4 h-4" />
-                                <span>{callNumber}</span>
-                            </div>
-                        )}
+            {/* Price */}
+            <div className="mt-3 flex items-baseline gap-2">
+                <span className="text-2xl sm:text-3xl font-black text-tumbi-600 dark:text-tumbi-400">
+                    {t.currency} {safeListing.price.toLocaleString()}
+                </span>
+                <span className="text-sm text-gray-500 dark:text-dark-subtext font-medium">/{getUnitDisplay(safeListing.unit, language)}</span>
+            </div>
 
-                        <div className="space-y-2"><h3 className="font-bold text-xs uppercase text-gray-400">{t.description}</h3><p className="text-sm text-gray-700 dark:text-dark-subtext whitespace-pre-line leading-relaxed">{listing.description}</p></div>
-                        
-                        <div className="pt-6 mt-6 border-t">
-                            <div className="flex items-center justify-between group cursor-pointer" onClick={() => listing.sellerId && onOpenVendor?.(listing.sellerId)}>
-                                <div className="flex items-center space-x-3">
-                                    <Avatar src={listing.sellerImage} name={listing.sellerName} size="md" />
-                                    <div>
-                                        <div className="flex items-center space-x-1">
-                                            <p className="font-bold dark:text-dark-text">{listing.sellerCompanyName || listing.sellerName}</p>
-                                            {listing.isVerified && <VerifiedIcon className="w-4 h-4 text-blue-500" />}
-                                        </div>
-                                        <p className="text-xs text-tumbi-600 font-medium group-hover:underline">View all items</p>
+            {/* Location + time */}
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500 dark:text-dark-subtext">
+                <span className="flex items-center gap-1.5">
+                    <MapPinIcon className="w-4 h-4" />
+                    {safeListing.location}
+                </span>
+                {safeListing.createdAt && (
+                    <span className="text-xs text-gray-400 dark:text-dark-subtext/70">
+                        {formatTimeAgo(safeListing.createdAt)}
+                    </span>
+                )}
+            </div>
+
+            {/* Phone number highlight */}
+            {callNumber && (
+                <a 
+                    href={`tel:${callNumber}`}
+                    className="mt-4 flex items-center gap-3 p-3.5 bg-tumbi-50 dark:bg-tumbi-900/20 border border-tumbi-100 dark:border-tumbi-800 rounded-xl hover:bg-tumbi-100 dark:hover:bg-tumbi-900/30 transition-colors group"
+                >
+                    <div className="w-9 h-9 bg-tumbi-600 text-white rounded-lg flex items-center justify-center flex-shrink-0">
+                        <PhoneIcon className="w-4 h-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-tumbi-600 dark:text-tumbi-400">{t.phone}</p>
+                        <p className="font-bold text-gray-900 dark:text-dark-text text-sm truncate">{callNumber}</p>
+                    </div>
+                    <ChevronRightIcon className="w-4 h-4 text-tumbi-400 group-hover:translate-x-0.5 transition-transform" />
+                </a>
+            )}
+
+            {/* Description */}
+            <div className="mt-6">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-dark-subtext mb-2">{t.description}</h3>
+                <div className="bg-white dark:bg-dark-card border border-gray-100 dark:border-dark-border rounded-xl p-4">
+                    <LinkifiedText text={safeListing.description} className="text-sm text-gray-700 dark:text-dark-subtext whitespace-pre-line leading-relaxed" />
+                </div>
+            </div>
+
+            {/* Vendor Card */}
+            {(() => {
+                const sellerId = safeListing.sellerId;
+                if (!sellerId) return null;
+                return (
+                    <div className="mt-6">
+                        <div 
+                            className="bg-white dark:bg-dark-card border border-gray-100 dark:border-dark-border rounded-xl p-4 flex items-center justify-between cursor-pointer hover:border-tumbi-200 dark:hover:border-tumbi-800 transition-colors group"
+                            onClick={() => onOpenVendor?.(sellerId)}
+                        >
+                            <div className="flex items-center space-x-3">
+                                <Avatar src={safeListing.sellerImage} name={safeListing.sellerName} size="md" />
+                                <div>
+                                    <div className="flex items-center gap-1.5">
+                                        <p className="font-bold text-gray-900 dark:text-dark-text text-sm">{safeListing.sellerCompanyName || safeListing.sellerName}</p>
+                                        {safeListing.isVerified && <VerifiedIcon className="w-4 h-4 text-blue-500" />}
                                     </div>
+                                    <p className="text-xs text-tumbi-600 dark:text-tumbi-400 font-medium group-hover:underline">{t.viewVendor}</p>
                                 </div>
-                                <ChevronRightIcon className="w-5 h-5 text-gray-400 group-hover:text-tumbi-600" />
                             </div>
+                            <ChevronRightIcon className="w-5 h-5 text-gray-300 dark:text-dark-border group-hover:text-tumbi-500 transition-colors" />
                         </div>
                     </div>
-                    <div className="p-6 border-t bg-gray-50 dark:bg-dark-bg/50">
-                        {isOwner ? (<button onClick={() => onEdit(listing)} className="w-full bg-gray-900 text-white font-bold py-3 rounded-xl hover:bg-black transition-colors">{t.edit}</button>) : 
-                            (<div className="grid grid-cols-2 gap-3"><a href={`tel:${callNumber}`} className="flex items-center justify-center border-2 border-tumbi-500 text-tumbi-600 font-bold py-3 rounded-xl hover:bg-tumbi-50 transition-colors">{t.call}</a><button onClick={() => onChat(listing)} className="bg-tumbi-600 text-white font-bold py-3 rounded-xl hover:bg-tumbi-700 transition-colors">{t.chat}</button></div>)}
+                );
+            })()}
+        </>
+    );
+
+    // Shared image carousel component
+    const renderImageCarousel = () => (
+        <div className="relative bg-gray-50 dark:bg-dark-bg select-none">
+            <div 
+                className="relative w-full aspect-[3/2] sm:aspect-[4/3] overflow-hidden"
+                onTouchStart={onTouchStart} 
+                onTouchMove={onTouchMove} 
+                onTouchEnd={onTouchEnd}
+            >
+                {/* Blur placeholder while loading */}
+                {!loadedImages.has(currentImageIndex) && (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="w-full h-full bg-gradient-to-br from-tumbi-900/20 via-tumbi-800/10 to-gray-200/30 dark:from-tumbi-900/40 dark:via-tumbi-800/20 dark:to-gray-900/40 animate-pulse"></div>
+                        <RefreshCwIcon className="w-8 h-8 text-white/60 dark:text-gray-400/60 animate-spin absolute" />
+                    </div>
+                )}
+
+                {/* Main image - object-contain for optimized display on big screens */}
+                <img 
+                    src={imageUrls[currentImageIndex]} 
+                    alt={safeListing.title} 
+                    className={`w-full h-full object-contain transition-opacity duration-300 ${loadedImages.has(currentImageIndex) ? 'opacity-100' : 'opacity-0'}`}
+                    draggable="false"
+                    onLoad={() => setLoadedImages(prev => new Set(prev).add(currentImageIndex))}
+                />
+
+                {/* Blurred adjacent image as background while loading */}
+                {imageUrls.length > 1 && !loadedImages.has(currentImageIndex) && (
+                    <img 
+                        src={imageUrls[(currentImageIndex + 1) % imageUrls.length]} 
+                        alt="" 
+                        className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-30"
+                        draggable="false"
+                        aria-hidden="true"
+                    />
+                )}
+
+                {/* Image counter badge */}
+                {imageUrls.length > 1 && (
+                    <div className="absolute top-3 right-3 px-2.5 py-1 bg-black/50 backdrop-blur-sm text-white text-xs font-bold rounded-full">
+                        {currentImageIndex + 1} / {imageUrls.length}
+                    </div>
+                )}
+
+                {/* Navigation arrows (desktop) */}
+                {imageUrls.length > 1 && (
+                    <>
+                        <button 
+                            onClick={(e) => { e.stopPropagation(); prevImage(); }} 
+                            className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 p-2.5 bg-black/30 hover:bg-black/50 text-white rounded-full transition-colors"
+                            aria-label="Previous image"
+                        >
+                            <ChevronLeftIcon className="w-5 h-5" />
+                        </button>
+                        <button 
+                            onClick={(e) => { e.stopPropagation(); nextImage(); }} 
+                            className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 p-2.5 bg-black/30 hover:bg-black/50 text-white rounded-full transition-colors"
+                            aria-label="Next image"
+                        >
+                            <ChevronRightIcon className="w-5 h-5" />
+                        </button>
+                    </>
+                )}
+
+                {/* Dots indicator */}
+                {imageUrls.length > 1 && (
+                    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex space-x-1.5">
+                        {imageUrls.map((_, i) => (
+                            <button 
+                                key={i} 
+                                onClick={() => setCurrentImageIndex(i)}
+                                className={`h-1.5 rounded-full transition-all duration-300 ${i === currentImageIndex ? 'w-6 bg-white' : 'w-1.5 bg-white/50 hover:bg-white/70'}`}
+                                aria-label={`Go to image ${i + 1}`}
+                            />
+                        ))}
+                    </div>
+                )}
+            </div>
+
+            {/* Thumbnail strip - compact for efficiency */}
+            {imageUrls.length > 1 && (
+                <div className="flex gap-1.5 px-3 py-2 bg-gray-50 dark:bg-dark-bg overflow-x-auto">
+                    {imageUrls.map((url, i) => (
+                        <button 
+                            key={i}
+                            onClick={() => setCurrentImageIndex(i)}
+                            className={`relative flex-shrink-0 w-14 h-10 rounded overflow-hidden transition-all duration-200 ${i === currentImageIndex ? 'ring-2 ring-tumbi-400' : 'opacity-50 hover:opacity-100'}`}
+                        >
+                            <img src={url} alt="" className="w-full h-full object-cover" loading="lazy" />
+                        </button>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+
+    // Shared bottom action bar
+    const renderActionBar = () => (
+        <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-t border-gray-100 dark:border-dark-border pb-safe">
+            <div className="max-w-3xl mx-auto px-4 py-3">
+                {isOwner ? (
+                    <button 
+                        onClick={() => onEdit(safeListing)} 
+                        className="w-full bg-tumbi-600 hover:bg-tumbi-700 text-white font-bold py-3.5 rounded-xl transition-all active:scale-[0.98] shadow-lg shadow-tumbi-200 dark:shadow-none"
+                    >
+                        {t.edit}
+                    </button>
+                ) : (
+                    <div className="grid grid-cols-2 gap-3">
+                        <a 
+                            href={`tel:${callNumber}`} 
+                            className="flex items-center justify-center gap-2 border-2 border-tumbi-500 text-tumbi-600 dark:text-tumbi-400 font-bold py-3.5 rounded-xl hover:bg-tumbi-50 dark:hover:bg-tumbi-900/20 transition-all active:scale-[0.98]"
+                        >
+                            <PhoneIcon className="w-4 h-4" />
+                            {t.call}
+                        </a>
+                        <button 
+                            onClick={() => onChat(safeListing)} 
+                            className="flex items-center justify-center gap-2 bg-tumbi-600 hover:bg-tumbi-700 text-white font-bold py-3.5 rounded-xl transition-all active:scale-[0.98] shadow-lg shadow-tumbi-200 dark:shadow-none"
+                        >
+                            <MessageCircleIcon className="w-4 h-4" />
+                            {t.chat}
+                        </button>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+
+    return (
+        <div className="fixed inset-0 z-50 bg-white dark:bg-dark-bg overflow-y-auto animate-in slide-in-from-right duration-300">
+            {/* ===== Sticky Top Bar ===== */}
+            <header className="sticky top-0 z-40 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-gray-100 dark:border-dark-border">
+                <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
+                    <button 
+                        onClick={onBack} 
+                        className="p-2 -ml-2 rounded-full hover:bg-gray-100 dark:hover:bg-dark-bg transition-colors text-gray-700 dark:text-dark-text"
+                        aria-label="Back"
+                    >
+                        <ArrowLeftIcon className="w-5 h-5" />
+                    </button>
+                    <div className="flex items-center space-x-1">
+                        <button 
+                            onClick={() => onToggleSave(String(safeListing.id))} 
+                            className={`p-2 rounded-full transition-colors ${isSaved ? 'text-tumbi-600' : 'text-gray-500 dark:text-dark-subtext hover:bg-gray-100 dark:hover:bg-dark-bg'}`}
+                            aria-label="Save"
+                        >
+                            <BookmarkIcon className="w-5 h-5" filled={isSaved} />
+                        </button>
+                        <button 
+                            onClick={handleShare} 
+                            className="p-2 rounded-full text-gray-500 dark:text-dark-subtext hover:bg-gray-100 dark:hover:bg-dark-bg transition-colors"
+                            aria-label="Share"
+                        >
+                            <ShareIcon className="w-5 h-5" />
+                        </button>
                     </div>
                 </div>
+            </header>
+
+            {/* ===== Mobile & Tablet Layout (stacked) ===== */}
+            <div className="lg:hidden">
+                {renderImageCarousel()}
+                <div className="max-w-3xl mx-auto px-4 pb-32">
+                    {renderContentSection()}
+                </div>
+                {renderActionBar()}
+            </div>
+
+            {/* ===== Desktop Layout (side-by-side) ===== */}
+            <div className="hidden lg:flex max-w-7xl mx-auto">
+                {/* Fixed Image Section */}
+                <div className="lg:w-[65%] sticky top-14 h-[calc(100vh-56px)] overflow-y-auto">
+                    {renderImageCarousel()}
+                </div>
+
+                {/* Scrollable Detail Section */}
+                <div className="lg:w-[35%] min-h-[calc(100vh-56px)] pb-32">
+                    {renderContentSection()}
+                </div>
+            </div>
+
+            {/* Desktop Action Bar */}
+            <div className="hidden lg:block">
+                {renderActionBar()}
             </div>
         </div>
     );
 }
+
+
+
