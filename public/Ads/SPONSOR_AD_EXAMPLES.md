@@ -4,8 +4,8 @@ This is the app's local sponsor ad source. Add one object per sponsor inside a `
 
 ```tsx
 {
-  imageUrl: 'https://www.shutterstock.com/shutterstock/photos/2394396633/display_1500/stock-vector-ethiopian-new-year-wish-greetings-with-ethiopian-new-year-seasonal-flower-adey-abeba-vector-2394396633.jpg',
-  sponsorUrl: 'https://example.com/sponsor',
+  imageUrl: 'https://pub-25f3cf3dc59b4f1fa816bf53ab90ffd8.r2.dev/adey-abeba-unique-yellow.jpg',
+  sponsorUrl: 'https://niqudb.base44.app',
   title: 'እንኳን ለአዲሱ አመት በሰላም አደረሳችሁ 🌻',
   description: 'Discover amazing deals from our trusted construction material and equipment suppliers'
 }
