@@ -508,6 +508,8 @@ export const AdBanner = ({
     title = 'Featured Sponsor',
     description = 'Discover amazing deals from our partners',
     onClose,
+    onPrevious,
+    onNext,
     language
 }: { 
     imageUrl?: string; 
@@ -515,9 +517,12 @@ export const AdBanner = ({
     title?: string;
     description?: string;
     onClose?: () => void;
+    onPrevious?: () => void;
+    onNext?: () => void;
     language: Language;
 }) => {
     const [isDismissed, setIsDismissed] = useState(false);
+    const touchStartX = useRef<number | null>(null);
 
     if (isDismissed) return null;
 
@@ -534,6 +539,20 @@ export const AdBanner = ({
         }
     };
 
+    const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+        touchStartX.current = event.touches[0]?.clientX ?? null;
+    };
+
+    const handleTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+        if (touchStartX.current === null) return;
+
+        const distance = event.changedTouches[0]?.clientX - touchStartX.current;
+        touchStartX.current = null;
+        if (Math.abs(distance) < 50) return;
+        if (distance > 0) onPrevious?.();
+        else onNext?.();
+    };
+
     return (
         <div className="mb-6 -mx-4 px-4 sm:mx-0 sm:px-0 group relative">
             <div className="relative rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300 cursor-pointer bg-gradient-to-br from-tumbi-500/20 to-tumbi-600/20 dark:from-tumbi-900/40 dark:to-tumbi-800/40 border border-tumbi-200 dark:border-tumbi-800/50">
@@ -542,6 +561,8 @@ export const AdBanner = ({
                 <div 
                     className="relative w-full aspect-video sm:aspect-[16/5] lg:aspect-[21/5] overflow-hidden bg-gradient-to-br from-tumbi-500 to-tumbi-600 dark:from-tumbi-900 dark:to-tumbi-800 cursor-pointer group/banner"
                     onClick={handleClick}
+                    onTouchStart={handleTouchStart}
+                    onTouchEnd={handleTouchEnd}
                     title="Click to visit sponsor"
                 >
                     <img 
@@ -560,6 +581,25 @@ export const AdBanner = ({
                         </span>
                         <span className="text-xs sm:text-xs font-bold text-white uppercase tracking-wider">Ad</span>
                     </div>
+
+                    {onPrevious && onNext && (
+                        <>
+                            <button
+                                onClick={(event) => { event.stopPropagation(); onPrevious(); }}
+                                className="absolute left-3 top-1/2 -translate-y-1/2 p-2 bg-black/45 text-white rounded-full opacity-0 group-hover/banner:opacity-100 focus-visible:opacity-100 transition-opacity"
+                                aria-label="Previous sponsor ad"
+                            >
+                                <ChevronLeftIcon className="w-5 h-5" />
+                            </button>
+                            <button
+                                onClick={(event) => { event.stopPropagation(); onNext(); }}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 p-2 bg-black/45 text-white rounded-full opacity-0 group-hover/banner:opacity-100 focus-visible:opacity-100 transition-opacity"
+                                aria-label="Next sponsor ad"
+                            >
+                                <ChevronRightIcon className="w-5 h-5" />
+                            </button>
+                        </>
+                    )}
                 </div>
 
                 {/* Content Overlay */}

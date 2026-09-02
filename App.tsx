@@ -759,6 +759,8 @@ export default function App() {
                             sponsorUrl={currentSponsorAd.sponsorUrl}
                             title={currentSponsorAd.title}
                             description={currentSponsorAd.description}
+                          onPrevious={() => setCurrentAdIndex(prev => (prev - 1 + sponsorAds.length) % sponsorAds.length)}
+                          onNext={() => setCurrentAdIndex(prev => (prev + 1) % sponsorAds.length)}
                             onClose={() => {
                                 // Ad will auto-hide on close, can add analytics here
                                 console.log('Ad banner dismissed');
