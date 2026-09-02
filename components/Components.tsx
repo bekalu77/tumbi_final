@@ -501,6 +501,102 @@ export const RecentlyAddedSection = ({ listings, onOpenListing, language }: {
     );
 };
 
+// --- Ad Banner Component ---
+export const AdBanner = ({ 
+    imageUrl = 'https://images.unsplash.com/photo-1557821552-17105176677c?w=1200&h=400&fit=crop',
+    sponsorUrl = 'https://example.com/sponsor',
+    title = 'Featured Sponsor',
+    description = 'Discover amazing deals from our partners',
+    onClose,
+    language
+}: { 
+    imageUrl?: string; 
+    sponsorUrl?: string; 
+    title?: string;
+    description?: string;
+    onClose?: () => void;
+    language: Language;
+}) => {
+    const [isDismissed, setIsDismissed] = useState(false);
+
+    if (isDismissed) return null;
+
+    const handleClose = () => {
+        setIsDismissed(true);
+        if (onClose) onClose();
+        // Store dismissal in localStorage so it doesn't show again today
+        localStorage.setItem('adBannerDismissed', new Date().toDateString());
+    };
+
+    const handleClick = () => {
+        if (sponsorUrl) {
+            window.open(sponsorUrl, '_blank', 'noopener,noreferrer');
+        }
+    };
+
+    return (
+        <div className="mb-6 -mx-4 px-4 sm:mx-0 sm:px-0 group relative">
+            <div className="relative rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300 cursor-pointer bg-gradient-to-br from-tumbi-500/20 to-tumbi-600/20 dark:from-tumbi-900/40 dark:to-tumbi-800/40 border border-tumbi-200 dark:border-tumbi-800/50">
+                
+                {/* Banner Image */}
+                <div 
+                    className="relative w-full aspect-video sm:aspect-[16/5] lg:aspect-[21/5] overflow-hidden bg-gradient-to-br from-tumbi-500 to-tumbi-600 dark:from-tumbi-900 dark:to-tumbi-800 cursor-pointer group/banner"
+                    onClick={handleClick}
+                    title="Click to visit sponsor"
+                >
+                    <img 
+                        src={imageUrl} 
+                        alt={title}
+                        className="w-full h-full object-cover group-hover/banner:scale-105 transition-transform duration-500"
+                        loading="lazy"
+                    />
+                    {/* Overlay gradient for text readability */}
+                    <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/40 to-transparent dark:from-black/70 dark:via-black/50 dark:to-transparent group-hover/banner:from-black/70 group-hover/banner:via-black/50 transition-all"></div>
+                    
+                    {/* Ad Badge - Top Left */}
+                    <div className="absolute top-3 left-3 sm:top-4 sm:left-4 flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 bg-red-500/90 dark:bg-red-600/90 backdrop-blur-sm rounded-full shadow-md hover:shadow-lg transition-all">
+                        <span className="inline-flex items-center justify-center w-3 h-3 sm:w-3.5 sm:h-3.5 bg-white/20 rounded-full flex-shrink-0">
+                            <span className="w-1 h-1 sm:w-1.5 sm:h-1.5 bg-white rounded-full"></span>
+                        </span>
+                        <span className="text-xs sm:text-xs font-bold text-white uppercase tracking-wider">Ad</span>
+                    </div>
+                </div>
+
+                {/* Content Overlay */}
+                <div className="absolute inset-0 flex flex-col justify-end p-4 sm:p-6 lg:p-8">
+                    <div className="space-y-1 sm:space-y-2">
+                        <p className="text-xs sm:text-sm font-bold text-tumbi-300 dark:text-tumbi-400 uppercase tracking-wide">{title}</p>
+                        <h3 className="text-base sm:text-lg lg:text-xl font-bold text-white leading-tight line-clamp-2">
+                            {description}
+                        </h3>
+                    </div>
+                </div>
+
+                {/* Call-to-Action Badge */}
+                <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
+                    <button
+                        onClick={handleClick}
+                        className="px-3 sm:px-4 py-1.5 sm:py-2 bg-white dark:bg-tumbi-600 text-tumbi-600 dark:text-white text-xs sm:text-sm font-bold rounded-full hover:bg-tumbi-50 dark:hover:bg-tumbi-500 active:scale-95 transition-all shadow-md hover:shadow-lg"
+                    >
+                        Learn More
+                    </button>
+                </div>
+
+                {/* Close Button */}
+                {onClose && (
+                    <button
+                        onClick={handleClose}
+                        className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 p-2 bg-white/90 dark:bg-dark-card/90 rounded-full text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-dark-border transition-all shadow-md hover:shadow-lg opacity-0 group-hover:opacity-100"
+                        title="Dismiss ad"
+                    >
+                        <XIcon className="w-5 h-5" />
+                    </button>
+                )}
+            </div>
+        </div>
+    );
+};
+
 // --- Desktop Filter Sidebar ---
 export const DesktopSidebar = ({
     selectedMainCategory,

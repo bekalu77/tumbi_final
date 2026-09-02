@@ -1,8 +1,8 @@
-
+﻿
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { getCategories, getSubCategories, getCities } from './constants';
 import { Listing, ViewState, User, ChatSession } from './types';
-import { ListingCard, AddListingForm, DetailView, SavedView, MessagesView, ProfileView, AuthModal, ChatConversationView, EditProfileModal, VendorProfileView, MaintenanceView, AboutModal, RecentlyAddedSection, DesktopSidebar } from './components/Components';
+import { ListingCard, AddListingForm, DetailView, SavedView, MessagesView, ProfileView, AuthModal, ChatConversationView, EditProfileModal, VendorProfileView, MaintenanceView, AboutModal, RecentlyAddedSection, DesktopSidebar, AdBanner } from './components/Components';
 import ThemeToggle from './components/ThemeToggle';
 
 
@@ -63,6 +63,30 @@ export default function App() {
   const [editingListing, setEditingListing] = useState<Listing | undefined>(undefined);
   const [isSavingListing, setIsSavingListing] = useState(false);
   const [savedListingIds, setSavedListingIds] = useState<Set<string>>(new Set());
+
+  type SponsorAd = {
+    imageUrl: string;
+    sponsorUrl: string;
+    title: string;
+    description: string;
+  };
+
+  const defaultSponsorAds: SponsorAd[] = [
+    {
+      imageUrl: 'https://images.unsplash.com/photo-1557821552-17105176677c?w=1200&h=400&fit=crop&auto=format&q=80',
+      sponsorUrl: 'https://example.com/sponsor',
+      title: 'Featured Partner',
+      description: 'Discover amazing deals from our trusted sponsors and partners'
+    }
+  ];
+
+  // Sponsor Ad Configuration with rotation
+  const [sponsorAds, setSponsorAds] = useState<SponsorAd[]>(defaultSponsorAds);
+  
+  const [currentAdIndex, setCurrentAdIndex] = useState(0);
+  const [sponsorAdsLoading, setSponsorAdsLoading] = useState(false);
+
+  const currentSponsorAd = sponsorAds[currentAdIndex] || sponsorAds[0];
 
   const [isDarkMode, setIsDarkMode] = useState(false);
 
@@ -176,6 +200,100 @@ export default function App() {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  // Fetch sponsor ads from a single markdown file and rotate them.
+  useEffect(() => {
+    const normalizeSponsorAd = (raw: string): SponsorAd | null => {
+      const cleaned = raw
+        .replace(/^[\s\S]*?\{/, '{')
+        .replace(/\}\s*[\s\S]*$/, '}')
+        .trim();
+
+      if (!cleaned.startsWith('{') || !cleaned.endsWith('}')) {
+        return null;
+      }
+
+      const jsonLike = cleaned
+        .replace(/([,{]\s*)([A-Za-z0-9_]+)\s*:/g, '$1"$2":')
+        .replace(/:\s*'([^']*)'/g, ': "$1"')
+        .replace(/'/g, '"')
+        .replace(/,\s*([}\]])/g, '$1');
+
+      try {
+        const parsed = JSON.parse(jsonLike) as Partial<SponsorAd>;
+        if (!parsed.imageUrl || !parsed.sponsorUrl || !parsed.title || !parsed.description) {
+          return null;
+        }
+
+        return {
+          imageUrl: String(parsed.imageUrl),
+          sponsorUrl: String(parsed.sponsorUrl),
+          title: String(parsed.title),
+          description: String(parsed.description)
+        };
+      } catch (error) {
+        console.warn('Failed to parse sponsor ad object:', error, jsonLike);
+        return null;
+      }
+    };
+
+    const fetchSponsorAds = async () => {
+      try {
+        setSponsorAdsLoading(true);
+
+        const localAdUrl = '/Ads/SPONSOR_AD_EXAMPLES.md';
+        const remoteAdUrl = 'https://pub-f4faac6ec4e94df08e2c56afbf983bf1.r2.dev/Ads/SPONSOR_AD_EXAMPLES.md';
+
+        let response = await fetch(localAdUrl, { cache: 'no-store' }).catch(() => null);
+
+        if (!response || !response.ok) {
+          console.warn('Local markdown fetch failed; retrying remote URL', response?.status ?? 'network error');
+          response = await fetch(remoteAdUrl, { cache: 'no-store' }).catch(() => null);
+        }
+
+        if (!response || !response.ok) {
+          console.warn('Cloud fetch failed with status:', response?.status ?? 'network error');
+          return;
+        }
+
+        const mdContent = await response.text();
+        const ads: SponsorAd[] = [];
+        const codeBlockRegex = /```(?:tsx|ts|json)?\s*([\s\S]*?)```/g;
+        let match;
+
+        while ((match = codeBlockRegex.exec(mdContent)) !== null) {
+          const parsedAd = normalizeSponsorAd(match[1]);
+          if (parsedAd) {
+            ads.push(parsedAd);
+            console.log('✅ Loaded sponsor ad:', parsedAd.title);
+          }
+        }
+
+        if (ads.length > 0) {
+          console.log(`✅ Successfully loaded ${ads.length} sponsor ad(s) from cloud`);
+          setSponsorAds(ads);
+          setCurrentAdIndex(Math.floor(Math.random() * ads.length));
+        } else {
+          console.warn('⚠️ No valid ads found in the markdown file');
+        }
+      } catch (error) {
+        console.error('❌ Failed to fetch sponsor ads from cloud:', error);
+      } finally {
+        setSponsorAdsLoading(false);
+      }
+    };
+
+    fetchSponsorAds();
+  }, []);  // Rotate sponsor ads every 10 seconds
+  useEffect(() => {
+    if (sponsorAds.length <= 1) return;
+    
+    const interval = setInterval(() => {
+      setCurrentAdIndex(prev => (prev + 1) % sponsorAds.length);
+    }, 10000);
+    
+    return () => clearInterval(interval);
+  }, [sponsorAds.length]);
 
   const fetchListings = useCallback(async (currentOffset: number, filters = appliedFilters, clearExisting = false) => {
     if (!API_URL && !isLocal) return;
@@ -635,6 +753,37 @@ export default function App() {
                             />
                         )}
 
+                        {/* Sponsor Ad Banner */}
+                        <AdBanner
+                            imageUrl={currentSponsorAd.imageUrl}
+                            sponsorUrl={currentSponsorAd.sponsorUrl}
+                            title={currentSponsorAd.title}
+                            description={currentSponsorAd.description}
+                            onClose={() => {
+                                // Ad will auto-hide on close, can add analytics here
+                                console.log('Ad banner dismissed');
+                            }}
+                            language={language}
+                        />
+
+                        {/* Ad Rotation Indicator */}
+                        {sponsorAds.length > 1 && (
+                            <div className="flex justify-center gap-1.5 mb-4">
+                                {sponsorAds.map((_, index) => (
+                                    <button
+                                        key={index}
+                                        onClick={() => setCurrentAdIndex(index)}
+                                        className={`transition-all ${
+                                            index === currentAdIndex
+                                                ? 'w-6 h-1.5 bg-tumbi-600 dark:bg-tumbi-400'
+                                                : 'w-1.5 h-1.5 bg-gray-300 dark:bg-gray-600 hover:bg-gray-400 dark:hover:bg-gray-500'
+                                        } rounded-full`}
+                                        aria-label={`Sponsor ${index + 1}`}
+                                    />
+                                ))}
+                            </div>
+                        )}
+
                         <div className="flex items-center justify-between mb-6">
                             <h2 className="text-xl font-bold text-gray-900 dark:text-dark-text">
                                 {isFilterActive ? t.filtersActive : t.mostPopular}
@@ -709,3 +858,4 @@ export default function App() {
     </div>
   );
 }
+
