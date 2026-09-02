@@ -14,7 +14,7 @@ This is the app's local sponsor ad source. Add one object per sponsor inside a `
 ```tsx
 {
   imageUrl: 'https://pub-25f3cf3dc59b4f1fa816bf53ab90ffd8.r2.dev/NIQU%20plc.jpeg',
-  sponsorUrl: 'https://techstore.example.com',
+  sponsorUrl: 'https://niqudb.base44.app',
   title: 'NIQU design - Build',
   description: 'We Consult, design, supervise even construct your buildings'
 }

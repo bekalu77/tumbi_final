@@ -36,6 +36,17 @@ export interface Listing {
   contact_phone?: string;
 }
 
+export interface CompanySummary {
+  id: string;
+  name: string;
+  ownerName: string;
+  phone?: string;
+  image?: string;
+  location?: string;
+  isVerified?: boolean;
+  productCount: number;
+}
+
 export interface Category {
   id: string;
   name: string;

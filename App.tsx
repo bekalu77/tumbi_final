@@ -1,8 +1,8 @@
 ﻿
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { getCategories, getSubCategories, getCities } from './constants';
-import { Listing, ViewState, User, ChatSession } from './types';
-import { ListingCard, AddListingForm, DetailView, SavedView, MessagesView, ProfileView, AuthModal, ChatConversationView, EditProfileModal, VendorProfileView, MaintenanceView, AboutModal, RecentlyAddedSection, DesktopSidebar, AdBanner } from './components/Components';
+import { Listing, ViewState, User, ChatSession, CompanySummary } from './types';
+import { ListingCard, CompanyCard, AddListingForm, DetailView, SavedView, MessagesView, ProfileView, AuthModal, ChatConversationView, EditProfileModal, VendorProfileView, MaintenanceView, AboutModal, RecentlyAddedSection, DesktopSidebar, AdBanner } from './components/Components';
 import ThemeToggle from './components/ThemeToggle';
 
 
@@ -111,6 +111,31 @@ export default function App() {
   const categories = useMemo(() => getCategories(language), [language]);
   const subCategories = useMemo(() => getSubCategories(language, selectedMainCategory), [language, selectedMainCategory]);
   const cities = useMemo(() => getCities(language), [language]);
+  const companyResults = useMemo<CompanySummary[]>(() => {
+    if (!appliedFilters.search.trim()) return [];
+
+    const companies = new Map<string, CompanySummary>();
+    listings.forEach(listing => {
+      if (!listing.sellerId) return;
+      const existing = companies.get(listing.sellerId);
+      if (existing) {
+        existing.productCount += 1;
+        return;
+      }
+
+      companies.set(listing.sellerId, {
+        id: listing.sellerId,
+        name: listing.sellerCompanyName || listing.sellerName,
+        ownerName: listing.sellerName,
+        phone: listing.sellerPhone || listing.contact_phone,
+        image: listing.sellerImage,
+        location: listing.location,
+        isVerified: listing.isVerified,
+        productCount: 1
+      });
+    });
+    return Array.from(companies.values());
+  }, [appliedFilters.search, listings]);
 
   const handleIncomingUrl = useCallback((urlStr: string) => {
     try {
@@ -651,7 +676,7 @@ export default function App() {
                 });
         }} onOpenVendor={(id) => { setSelectedVendorId(id); setViewState('vendor-profile'); }} language={language} />}
         
-        {viewState === 'vendor-profile' && selectedVendorId && <VendorProfileView vendorId={selectedVendorId} listings={listings} onBack={() => setViewState('details')} onOpenListing={openListing} language={language} />}
+        {viewState === 'vendor-profile' && selectedVendorId && <VendorProfileView vendorId={selectedVendorId} listings={listings} onBack={() => { setSelectedVendorId(null); setViewState(selectedListingId ? 'details' : 'home'); }} onOpenListing={openListing} language={language} />}
         {(viewState === 'sell' || viewState === 'edit') && <AddListingForm initialData={editingListing} userPhone={user?.phone} onClose={() => setViewState('home')} onSubmit={handleSaveListing} onUploadPhotos={uploadPhotos} isSubmitting={isSavingListing} language={language} />}
         
         <header className="sticky top-0 z-30 bg-tumbi-500 dark:bg-dark-card shadow-md">
@@ -815,21 +840,41 @@ export default function App() {
                                 <p className="text-sm text-gray-500 dark:text-dark-subtext max-w-xs">{t.marketplaceFeed}</p>
                             </div>
                         ) : listings.length > 0 ? (
-                            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                                {listings.map(item => (
-                                    <ListingCard
-                                        key={item.id}
-                                        listing={item}
-                                        isSaved={savedListingIds.has(String(item.id))}
-                                        onToggleSave={(e) => { e.stopPropagation(); toggleSave(String(item.id)); }}
-                                        onClick={() => openListing(String(item.id))}
-                                        showActions={user?.isAdmin}
-                                        onEdit={user?.isAdmin ? (l) => { setEditingListing(l); setViewState('edit'); } : undefined}
-                                        onDelete={user?.isAdmin ? (id) => { if(confirm('Delete?')) fetch(`${API_URL}/api/listings/${id}`, { method: 'DELETE', headers: { 'x-access-token': localStorage.getItem('token') || '' }}).then(() => handleRefresh())} : undefined}
-                                        language={language}
+                          <>
+                            {companyResults.length > 0 && (
+                              <section className="mb-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                                <div className="flex items-center justify-between mb-3">
+                                  <h2 className="text-lg font-bold text-gray-900 dark:text-dark-text">Companies</h2>
+                                  <span className="text-xs text-gray-500 dark:text-dark-subtext">{companyResults.length} found</span>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                  {companyResults.map(company => (
+                                    <CompanyCard
+                                      key={company.id}
+                                      company={company}
+                                      onClick={() => { setSelectedListingId(null); setSelectedVendorId(company.id); setViewState('vendor-profile'); }}
+                                      language={language}
                                     />
-                                ))}
+                                  ))}
+                                </div>
+                              </section>
+                            )}
+                            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                              {listings.map(item => (
+                                <ListingCard
+                                  key={item.id}
+                                  listing={item}
+                                  isSaved={savedListingIds.has(String(item.id))}
+                                  onToggleSave={(e) => { e.stopPropagation(); toggleSave(String(item.id)); }}
+                                  onClick={() => openListing(String(item.id))}
+                                  showActions={user?.isAdmin}
+                                  onEdit={user?.isAdmin ? (l) => { setEditingListing(l); setViewState('edit'); } : undefined}
+                                  onDelete={user?.isAdmin ? (id) => { if(confirm('Delete?')) fetch(`${API_URL}/api/listings/${id}`, { method: 'DELETE', headers: { 'x-access-token': localStorage.getItem('token') || '' }}).then(() => handleRefresh())} : undefined}
+                                  language={language}
+                                />
+                              ))}
                             </div>
+                          </>
                         ) : (
                             <div className="flex flex-col items-center justify-center py-32 text-center bg-white dark:bg-dark-card rounded-3xl border border-dashed border-gray-200 dark:border-dark-border animate-in fade-in duration-500">
                                 <div className="w-20 h-20 bg-gray-50 dark:bg-dark-bg rounded-full flex items-center justify-center mb-6">

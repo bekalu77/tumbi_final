@@ -1,6 +1,6 @@
 
 import React, { useState, useRef, useEffect, memo } from 'react';
-import { Listing, Category, User, Message, ChatSession } from '../types';
+import { Listing, Category, User, Message, ChatSession, CompanySummary } from '../types';
 import { SearchIcon, MapPinIcon, PlusIcon, MinusIcon, ArrowLeftIcon, UserIcon, MessageCircleIcon, SaveIcon, CameraIcon, SettingsIcon, HelpCircleIcon, LogOutIcon, HammerIcon, PhoneIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, SunIcon, MoonIcon, TrashIcon, BookmarkIcon, TumbiLogo, RefreshCwIcon, ShareIcon, EyeIcon, VerifiedIcon } from './Icons';
 import { getCategories, getSubCategories, getMeasurementUnits, getCities, getUnitDisplay, CATEGORIES_DATA, SUB_CATEGORIES_DATA } from '../constants';
 import { translations, Language } from '../translations';
@@ -523,6 +523,7 @@ export const AdBanner = ({
 }) => {
     const [isDismissed, setIsDismissed] = useState(false);
     const touchStartX = useRef<number | null>(null);
+    const didSwipe = useRef(false);
 
     if (isDismissed) return null;
 
@@ -534,6 +535,10 @@ export const AdBanner = ({
     };
 
     const handleClick = () => {
+        if (didSwipe.current) {
+            didSwipe.current = false;
+            return;
+        }
         if (sponsorUrl) {
             window.open(sponsorUrl, '_blank', 'noopener,noreferrer');
         }
@@ -541,28 +546,35 @@ export const AdBanner = ({
 
     const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
         touchStartX.current = event.touches[0]?.clientX ?? null;
+        didSwipe.current = false;
     };
 
     const handleTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
         if (touchStartX.current === null) return;
 
-        const distance = event.changedTouches[0]?.clientX - touchStartX.current;
+        const endX = event.changedTouches[0]?.clientX;
+        if (endX === undefined) return;
+
+        const distance = endX - touchStartX.current;
         touchStartX.current = null;
         if (Math.abs(distance) < 50) return;
+        didSwipe.current = true;
         if (distance > 0) onPrevious?.();
         else onNext?.();
     };
 
     return (
         <div className="mb-6 -mx-4 px-4 sm:mx-0 sm:px-0 group relative">
-            <div className="relative rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300 cursor-pointer bg-gradient-to-br from-tumbi-500/20 to-tumbi-600/20 dark:from-tumbi-900/40 dark:to-tumbi-800/40 border border-tumbi-200 dark:border-tumbi-800/50">
+            <div
+                className="relative rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300 cursor-pointer bg-gradient-to-br from-tumbi-500/20 to-tumbi-600/20 dark:from-tumbi-900/40 dark:to-tumbi-800/40 border border-tumbi-200 dark:border-tumbi-800/50 touch-pan-y"
+                onTouchStart={handleTouchStart}
+                onTouchEnd={handleTouchEnd}
+            >
                 
                 {/* Banner Image */}
                 <div 
                     className="relative w-full aspect-video sm:aspect-[16/5] lg:aspect-[21/5] overflow-hidden bg-gradient-to-br from-tumbi-500 to-tumbi-600 dark:from-tumbi-900 dark:to-tumbi-800 cursor-pointer group/banner"
                     onClick={handleClick}
-                    onTouchStart={handleTouchStart}
-                    onTouchEnd={handleTouchEnd}
                     title="Click to visit sponsor"
                 >
                     <img 
@@ -586,14 +598,14 @@ export const AdBanner = ({
                         <>
                             <button
                                 onClick={(event) => { event.stopPropagation(); onPrevious(); }}
-                                className="absolute left-3 top-1/2 -translate-y-1/2 p-2 bg-black/45 text-white rounded-full opacity-0 group-hover/banner:opacity-100 focus-visible:opacity-100 transition-opacity"
+                                className="absolute left-3 top-1/2 -translate-y-1/2 z-20 p-2 bg-black/55 text-white rounded-full opacity-100 sm:opacity-0 group-hover/banner:opacity-100 focus-visible:opacity-100 transition-opacity"
                                 aria-label="Previous sponsor ad"
                             >
                                 <ChevronLeftIcon className="w-5 h-5" />
                             </button>
                             <button
                                 onClick={(event) => { event.stopPropagation(); onNext(); }}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 p-2 bg-black/45 text-white rounded-full opacity-0 group-hover/banner:opacity-100 focus-visible:opacity-100 transition-opacity"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 z-20 p-2 bg-black/55 text-white rounded-full opacity-100 sm:opacity-0 group-hover/banner:opacity-100 focus-visible:opacity-100 transition-opacity"
                                 aria-label="Next sponsor ad"
                             >
                                 <ChevronRightIcon className="w-5 h-5" />
@@ -603,7 +615,7 @@ export const AdBanner = ({
                 </div>
 
                 {/* Content Overlay */}
-                <div className="absolute inset-0 flex flex-col justify-end p-4 sm:p-6 lg:p-8">
+                <div className="absolute inset-0 pointer-events-none flex flex-col justify-end p-4 sm:p-6 lg:p-8">
                     <div className="space-y-1 sm:space-y-2">
                         <p className="text-xs sm:text-sm font-bold text-tumbi-300 dark:text-tumbi-400 uppercase tracking-wide">{title}</p>
                         <h3 className="text-base sm:text-lg lg:text-xl font-bold text-white leading-tight line-clamp-2">
@@ -613,7 +625,7 @@ export const AdBanner = ({
                 </div>
 
                 {/* Call-to-Action Badge */}
-                <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
+                <div className="absolute top-4 right-4 sm:top-6 sm:right-6 pointer-events-auto">
                     <button
                         onClick={handleClick}
                         className="px-3 sm:px-4 py-1.5 sm:py-2 bg-white dark:bg-tumbi-600 text-tumbi-600 dark:text-white text-xs sm:text-sm font-bold rounded-full hover:bg-tumbi-50 dark:hover:bg-tumbi-500 active:scale-95 transition-all shadow-md hover:shadow-lg"
@@ -984,8 +996,21 @@ export const EditProfileModal = ({ user, onClose, onSave, language }: { user: Us
 
 // --- Vendor Profile View ---
 export const VendorProfileView = ({ vendorId, listings, onBack, onOpenListing, language }: { vendorId: string, listings: Listing[], onBack: () => void, onOpenListing: (id: string) => void, language: Language }) => {
-    const vendorListings = listings.filter(l => l.sellerId === vendorId);
+    const [loadedVendorListings, setLoadedVendorListings] = useState<Listing[] | null>(null);
+    const vendorListings = loadedVendorListings || listings.filter(l => l.sellerId === vendorId);
     const firstListing = vendorListings[0];
+
+    useEffect(() => {
+        const fetchVendorListings = async () => {
+            try {
+                const response = await fetch(`${API_URL}/api/listings?userId=${encodeURIComponent(vendorId)}`, { cache: 'no-store' });
+                if (response.ok) setLoadedVendorListings(await response.json());
+            } catch (error) {
+                console.error('Failed to fetch company products:', error);
+            }
+        };
+        fetchVendorListings();
+    }, [vendorId]);
 
     const vendorName = firstListing?.sellerName || 'Vendor';
     const vendorCompanyName = firstListing?.sellerCompanyName;
@@ -1147,6 +1172,26 @@ export const SavedView = ({ listings, onOpen, savedIds, onToggleSave, language }
              {savedListings.length === 0 ? <div className="text-center py-20 text-gray-500 dark:text-dark-subtext"><p>{t.noSavedItems}</p></div> :
                 <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">{savedListings.map(item => (<ListingCard key={item.id} listing={item} onClick={() => onOpen(String(item.id))} isSaved={true} onToggleSave={(e) => { e.stopPropagation(); onToggleSave(String(item.id)); }} language={language} />))}</div>}
         </div>
+    );
+};
+
+// --- Company Search Card ---
+export const CompanyCard = ({ company, onClick, language }: { company: CompanySummary; onClick: () => void; language: Language }) => {
+    return (
+        <button onClick={onClick} className="w-full text-left bg-white dark:bg-dark-card border border-gray-100 dark:border-dark-border rounded-2xl p-4 shadow-sm hover:border-tumbi-300 dark:hover:border-tumbi-700 hover:shadow-md transition-all group">
+            <div className="flex items-center gap-3">
+                <Avatar src={company.image} name={company.name} size="lg" />
+                <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                        <h3 className="font-bold text-gray-900 dark:text-dark-text truncate">{company.name}</h3>
+                        {company.isVerified && <VerifiedIcon className="w-4 h-4 text-blue-500 flex-shrink-0" />}
+                    </div>
+                    <p className="text-xs text-gray-500 dark:text-dark-subtext truncate">Owner: {company.ownerName}</p>
+                    <p className="text-xs text-tumbi-600 dark:text-tumbi-400 font-semibold mt-1">{company.productCount} product{company.productCount === 1 ? '' : 's'}</p>
+                </div>
+                <ChevronRightIcon className="w-5 h-5 text-gray-300 group-hover:text-tumbi-500 group-hover:translate-x-0.5 transition-all" />
+            </div>
+        </button>
     );
 };
 

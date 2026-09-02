@@ -323,7 +323,15 @@ app.get('/api/listings', async (c) => {
         if (mainCategory && mainCategory !== 'all') { params.push(mainCategory); query += ` AND l.main_category = $${params.length}`; }
         if (subCategory && subCategory !== 'all') { params.push(subCategory); query += ` AND l.sub_category = $${params.length}`; }
         if (city && city !== 'All Cities') { params.push(city); query += ` AND l.location = $${params.length}`; }
-        if (search) { params.push(`%${search.toLowerCase()}%`); query += ` AND (LOWER(l.title) LIKE $${params.length} OR LOWER(l.description) LIKE $${params.length})`; }
+        if (search) {
+            params.push(`%${search.toLowerCase()}%`);
+            query += ` AND (
+                LOWER(l.title) LIKE $${params.length}
+                OR LOWER(l.description) LIKE $${params.length}
+                OR LOWER(u.company_name) LIKE $${params.length}
+                OR LOWER(u.name) LIKE $${params.length}
+            )`;
+        }
         if (userId) { params.push(userId); query += ` AND l.user_id = $${params.length}`; }
 
         let orderClause = ` ORDER BY u.is_verified DESC`;
