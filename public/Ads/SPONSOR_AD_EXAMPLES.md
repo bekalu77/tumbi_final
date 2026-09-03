@@ -20,15 +20,6 @@ This is the app's local sponsor ad source. Add one object per sponsor inside a `
 }
 ```
 
-```tsx
-{
-  imageUrl: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=1200&h=400&fit=crop&auto=format&q=80',
-  sponsorUrl: 'https://fashionbrand.example.com',
-  title: 'Fashion Collection',
-  description: 'wagawan styles and exclusive offers for your everyday look'
-}
-```
-
 Rules:
 - Use one ad object per code block.
 - Keep imageUrl, sponsorUrl, title, and description.
