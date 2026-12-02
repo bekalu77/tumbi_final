@@ -62,6 +62,10 @@ Once the backend is live, deploy your frontend.
 
 Your site will now be live and fully functional.
 
+### Search engine indexing
+
+The site publishes a dynamic sitemap at `https://www.tumbi.app/sitemap.xml`, including active listing and seller pages, and references it from `robots.txt`. After deploying both the frontend and backend, submit that sitemap URL in Google Search Console and Bing Webmaster Tools. Listing and seller pages expose crawlable page content and structured data; indexing and ranking remain controlled by each search engine.
+
 ## Local Development
 
 - **Backend:** `cd backend`, run `npm install`, then `npm run dev`.

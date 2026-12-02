@@ -33,6 +33,9 @@ export interface Listing {
   status?: string;
   views?: number;
   shareSlug?: string;
+  main_category?: string;
+  sub_category?: string;
+  share_slug?: string;
   contact_phone?: string;
 }
 

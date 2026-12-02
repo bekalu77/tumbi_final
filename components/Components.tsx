@@ -5,6 +5,7 @@ import { SearchIcon, MapPinIcon, PlusIcon, MinusIcon, ArrowLeftIcon, UserIcon, M
 import { getCategories, getSubCategories, getMeasurementUnits, getCities, getUnitDisplay, CATEGORIES_DATA, SUB_CATEGORIES_DATA } from '../constants';
 import { translations, Language } from '../translations';
 import { Share } from '@capacitor/share';
+import { setPageSeo } from '../src/seo';
 
 const API_URL = import.meta.env.VITE_API_URL || "https://tumbi-backend.bekalu77.workers.dev";
 
@@ -1021,6 +1022,42 @@ export const VendorProfileView = ({ vendorId, listings, onBack, onOpenListing, l
 
     const t = translations[language];
 
+    useEffect(() => {
+        if (!firstListing) return;
+        const name = vendorCompanyName || vendorName;
+        const url = `https://www.tumbi.app/seller/${encodeURIComponent(vendorId)}`;
+        const description = `${name}${vendorLocation ? ` in ${vendorLocation}` : ''} on Tumbi. Browse ${vendorListings.length} active construction marketplace listings from this ${vendorCompanyName ? 'shop' : 'seller'} in Ethiopia.`;
+        setPageSeo({
+            title: `${name} | Tumbi`,
+            description,
+            url,
+            image: vendorImage,
+            structuredData: {
+                '@context': 'https://schema.org',
+                '@type': vendorCompanyName ? 'Organization' : 'Person',
+                '@id': url,
+                name,
+                description,
+                url,
+                image: vendorImage || undefined,
+                telephone: vendorPhone || undefined,
+                areaServed: { '@type': 'Country', name: 'Ethiopia' },
+                hasOfferCatalog: {
+                    '@type': 'OfferCatalog',
+                    name: `${name} listings`,
+                    itemListElement: vendorListings.slice(0, 20).map(listing => ({
+                        '@type': 'Offer',
+                        itemOffered: {
+                            '@type': (listing.mainCategory || listing.main_category || '').toLowerCase().includes('service') ? 'Service' : 'Product',
+                            name: listing.title,
+                            url: `https://www.tumbi.app/listing/${encodeURIComponent(listing.shareSlug || listing.share_slug || listing.id)}`
+                        }
+                    }))
+                }
+            }
+        });
+    }, [firstListing, vendorCompanyName, vendorImage, vendorListings, vendorId, vendorLocation, vendorName, vendorPhone]);
+
     return (
         <div className="fixed inset-0 z-[60] bg-gray-50 dark:bg-dark-bg overflow-y-auto animate-in slide-in-from-bottom duration-300">
             {/* Sticky Header */}
@@ -1528,7 +1565,7 @@ export const DetailView = ({ listing, onBack, isSaved, onToggleSave, user, onEdi
     // Share logic
     const handleShare = async () => {
         try {
-            const shareUrl = `${window.location.origin}/?listing=${safeListing.shareSlug || safeListing.id}`;
+            const shareUrl = `${window.location.origin}/listing/${encodeURIComponent(safeListing.shareSlug || safeListing.share_slug || safeListing.id)}`;
             await Share.share({
                 title: safeListing.title,
                 text: `${safeListing.title} - ${t.currency} ${safeListing.price.toLocaleString()}\nCheck this out on Tumbi!`,

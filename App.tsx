@@ -10,6 +10,7 @@ import { SearchIcon, PlusIcon, HomeIcon, UserIcon, MessageCircleIcon, SaveIcon, 
 import LanguageToggle from './components/LanguageToggle';
 import { translations, Language } from './translations';
 import { App as CapApp } from '@capacitor/app';
+import { setPageSeo } from './src/seo';
 
 // Ensure API_URL is strictly from environment or local dev
 const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
@@ -137,11 +138,30 @@ export default function App() {
     return Array.from(companies.values());
   }, [appliedFilters.search, listings]);
 
+  const openVendor = (vendorId: string, pushState = true) => {
+    setSelectedVendorId(vendorId);
+    setViewState('vendor-profile');
+    if (pushState) {
+      window.history.pushState({ sellerId: vendorId }, '', `${window.location.origin}${window.location.pathname}?seller=${encodeURIComponent(vendorId)}`);
+    }
+  };
+
+  const closeVendor = () => {
+    setSelectedVendorId(null);
+    setViewState(selectedListingId ? 'details' : 'home');
+    const returnUrl = selectedListingId
+      ? `${window.location.origin}${window.location.pathname}?listing=${encodeURIComponent(selectedListingId)}`
+      : `${window.location.origin}${window.location.pathname}`;
+    window.history.replaceState(selectedListingId ? { listingId: selectedListingId } : {}, '', returnUrl);
+  };
+
   const handleIncomingUrl = useCallback((urlStr: string) => {
     try {
         const url = new URL(urlStr);
         const listingParam = url.searchParams.get('listing');
         if (listingParam) { openListing(listingParam, false); return; }
+        const sellerParam = url.searchParams.get('seller');
+        if (sellerParam) { setSelectedListingId(null); openVendor(sellerParam, false); return; }
         // Handle manifest shortcuts
         const sellParam = url.searchParams.get('sell');
         if (sellParam !== null) { setViewState('sell'); return; }
@@ -151,6 +171,7 @@ export default function App() {
   }, []);
 
   const openListing = async (idOrSlug: string, pushState = true) => { 
+    setSelectedVendorId(null);
     setViewState('details');
     let targetId = idOrSlug;
     if (isNaN(Number(idOrSlug))) {
@@ -219,12 +240,68 @@ export default function App() {
 
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
-        if (event.state?.listingId) { openListing(event.state.listingId, false); }
-        else { setViewState('home'); setSelectedListingId(null); }
+        const url = new URL(window.location.href);
+        const listingId = url.searchParams.get('listing') || event.state?.listingId;
+        const sellerId = url.searchParams.get('seller') || event.state?.sellerId;
+        if (listingId) { openListing(listingId, false); }
+        else if (sellerId) { setSelectedListingId(null); openVendor(sellerId, false); }
+        else { setViewState('home'); setSelectedListingId(null); setSelectedVendorId(null); }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  useEffect(() => {
+    if (viewState === 'vendor-profile') return;
+    const listing = viewState === 'details'
+      ? listings.find(item => String(item.id) === selectedListingId)
+      : undefined;
+    if (!listing) {
+      setPageSeo({
+        title: "Tumbi | Ethiopia's Construction Marketplace",
+        description: 'Find construction materials, tools, equipment, rentals, and skilled services from sellers across Ethiopia.',
+        url: 'https://www.tumbi.app/'
+      });
+      return;
+    }
+
+    const slug = listing.shareSlug || listing.share_slug || listing.id;
+    const url = `https://www.tumbi.app/listing/${encodeURIComponent(slug)}`;
+    const sellerName = listing.sellerCompanyName || listing.sellerName;
+    const description = [listing.description, listing.location, sellerName && `Sold by ${sellerName}`]
+      .filter(Boolean)
+      .join(' - ')
+      .slice(0, 300);
+    const mainCategory = listing.mainCategory || listing.main_category || '';
+    const isService = mainCategory.toLowerCase().includes('service');
+    const seller = {
+      '@type': listing.sellerCompanyName ? 'Organization' : 'Person',
+      name: sellerName
+    };
+    const structuredData: Record<string, unknown> = {
+      '@context': 'https://schema.org',
+      '@type': isService ? 'Service' : 'Product',
+      name: listing.title,
+      description: listing.description || listing.title,
+      category: listing.subCategory || listing.sub_category || mainCategory,
+      image: listing.imageUrls?.[0] || undefined,
+      url,
+      ...(isService ? { provider: seller } : listing.price > 0 ? { offers: {
+        '@type': 'Offer',
+        priceCurrency: 'ETB',
+        price: listing.price,
+        availability: 'https://schema.org/InStock',
+        seller
+      }} : {})
+    };
+    setPageSeo({
+      title: `${listing.title} | Tumbi`,
+      description: description || 'View this construction marketplace listing on Tumbi.',
+      url,
+      image: listing.imageUrls?.[0],
+      structuredData
+    });
+  }, [listings, selectedListingId, viewState]);
 
   // Fetch sponsor ads from a single markdown file and rotate them.
   useEffect(() => {
@@ -535,7 +612,7 @@ export default function App() {
       if (showEditProfile) { setShowEditProfile(false); return; }
       if (showAbout) { setShowAbout(false); return; }
       if (viewState === 'chat-conversation') setViewState('messages');
-      else if (viewState === 'vendor-profile') setViewState('details');
+      else if (viewState === 'vendor-profile') closeVendor();
       else if (viewState === 'details') closeListing();
       else if (viewState !== 'home') setViewState('home');
       else {
@@ -674,9 +751,9 @@ export default function App() {
                     setActiveChat({ conversationId: String(d.id), listingId: String(l.id), listingTitle: l.title, listingImage: l.imageUrls[0], otherUserId: String(l.sellerId), otherUserName: l.sellerName, otherUserImage: l.sellerImage, lastMessage: '', lastMessageDate: new Date() });
                     setViewState('chat-conversation');
                 });
-        }} onOpenVendor={(id) => { setSelectedVendorId(id); setViewState('vendor-profile'); }} language={language} />}
+        }} onOpenVendor={(id) => openVendor(id)} language={language} />}
         
-        {viewState === 'vendor-profile' && selectedVendorId && <VendorProfileView vendorId={selectedVendorId} listings={listings} onBack={() => { setSelectedVendorId(null); setViewState(selectedListingId ? 'details' : 'home'); }} onOpenListing={openListing} language={language} />}
+        {viewState === 'vendor-profile' && selectedVendorId && <VendorProfileView vendorId={selectedVendorId} listings={listings} onBack={closeVendor} onOpenListing={openListing} language={language} />}
         {(viewState === 'sell' || viewState === 'edit') && <AddListingForm initialData={editingListing} userPhone={user?.phone} onClose={() => setViewState('home')} onSubmit={handleSaveListing} onUploadPhotos={uploadPhotos} isSubmitting={isSavingListing} language={language} />}
         
         <header className="sticky top-0 z-30 bg-tumbi-500 dark:bg-dark-card shadow-md">
@@ -852,7 +929,7 @@ export default function App() {
                                     <CompanyCard
                                       key={company.id}
                                       company={company}
-                                      onClick={() => { setSelectedListingId(null); setSelectedVendorId(company.id); setViewState('vendor-profile'); }}
+                                      onClick={() => { setSelectedListingId(null); openVendor(company.id); }}
                                       language={language}
                                     />
                                   ))}

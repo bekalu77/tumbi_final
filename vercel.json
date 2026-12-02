@@ -1,0 +1,16 @@
+{
+  "rewrites": [
+    {
+      "source": "/sitemap.xml",
+      "destination": "https://tumbi-backend.bekalu77.workers.dev/sitemap.xml"
+    },
+    {
+      "source": "/listing/:slug",
+      "destination": "https://tumbi-backend.bekalu77.workers.dev/listing/:slug"
+    },
+    {
+      "source": "/seller/:id",
+      "destination": "https://tumbi-backend.bekalu77.workers.dev/seller/:id"
+    }
+  ]
+}
