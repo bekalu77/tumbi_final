@@ -17,6 +17,8 @@ type Variables = {
     user: any;
 }
 
+const SITE_ORIGIN = 'https://www.tumbi.com.et';
+
 const app = new Hono<{ Bindings: Bindings; Variables: Variables }>();
 
 const TELEGRAM_CHATS = [
@@ -46,7 +48,7 @@ async function postToTelegram(listing: any, env: Bindings) {
 
     const header = sellerCompanyName || sellerName || 'Tumbi Marketplace';
     const firstImage = listing.imageUrls && listing.imageUrls.length > 0 ? listing.imageUrls[0] : null;
-    const shareUrl = `https://www.tumbi.app/listing/${encodeURIComponent(listing.share_slug || listing.id)}`;
+    const shareUrl = `${SITE_ORIGIN}/listing/${encodeURIComponent(listing.share_slug || listing.id)}`;
     
     const caption = `
 🚀 *${header}*
@@ -180,7 +182,7 @@ a{color:#c2410c}.brand{font-weight:700;color:#c2410c;text-decoration:none}
 .listing img{width:88px;height:72px;object-fit:cover;border-radius:8px}.muted{color:#6b7280}
 </style>
 </head>
-<body><main><a class="brand" href="https://www.tumbi.app/">Tumbi - Ethiopia's Construction Marketplace</a>${body}</main></body>
+<body><main><a class="brand" href="${SITE_ORIGIN}/">Tumbi - Ethiopia's Construction Marketplace</a>${body}</main></body>
 </html>`;
 }
 
@@ -268,15 +270,15 @@ app.get('/sitemap.xml', async (c) => {
         WHERE status = 'active'
         ORDER BY id DESC
     `;
-    const urls = new Set<string>(['https://www.tumbi.app/']);
+    const urls = new Set<string>([`${SITE_ORIGIN}/`]);
     const sellers = new Set<string>();
     for (const row of rows) {
         const slug = String(row.share_slug || row.id);
-        urls.add(`https://www.tumbi.app/listing/${encodeURIComponent(slug)}`);
+        urls.add(`${SITE_ORIGIN}/listing/${encodeURIComponent(slug)}`);
         if (row.user_id) sellers.add(String(row.user_id));
     }
     for (const sellerId of sellers) {
-        urls.add(`https://www.tumbi.app/seller/${encodeURIComponent(sellerId)}`);
+        urls.add(`${SITE_ORIGIN}/seller/${encodeURIComponent(sellerId)}`);
     }
     const entries = Array.from(urls, url => `<url><loc>${escapeHtml(url)}</loc></url>`).join('');
     return c.body(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries}</urlset>`, 200, {
@@ -297,14 +299,14 @@ app.get('/listing/:slug', async (c) => {
         LIMIT 1
     `;
     if (!rows.length) {
-        return c.html(seoPage('Listing not found | Tumbi', 'This listing is no longer available.', `https://www.tumbi.app/listing/${encodeURIComponent(slug)}`, '<h1>Listing not found</h1><p>This listing may have been removed or is no longer active.</p><a class="button" href="https://www.tumbi.app/">Browse Tumbi</a>', undefined, undefined, 'noindex,follow'), 404, {
+        return c.html(seoPage('Listing not found | Tumbi', 'This listing is no longer available.', `${SITE_ORIGIN}/listing/${encodeURIComponent(slug)}`, `<h1>Listing not found</h1><p>This listing may have been removed or is no longer active.</p><a class="button" href="${SITE_ORIGIN}/">Browse Tumbi</a>`, undefined, undefined, 'noindex,follow'), 404, {
             'Cache-Control': 'no-store'
         });
     }
 
     const listing = rows[0];
-    const canonicalUrl = `https://www.tumbi.app/listing/${encodeURIComponent(String(listing.share_slug || listing.id))}`;
-    const appUrl = `https://www.tumbi.app/?listing=${encodeURIComponent(String(listing.share_slug || listing.id))}`;
+    const canonicalUrl = `${SITE_ORIGIN}/listing/${encodeURIComponent(String(listing.share_slug || listing.id))}`;
+    const appUrl = `${SITE_ORIGIN}/?listing=${encodeURIComponent(String(listing.share_slug || listing.id))}`;
     const sellerName = listing.sellerCompanyName || listing.sellerName || 'Tumbi seller';
     const isService = String(listing.main_category || '').toLowerCase().includes('service');
     const description = String(listing.description || `${listing.title} available in ${listing.location || 'Ethiopia'}.`);
@@ -314,10 +316,10 @@ app.get('/listing/:slug', async (c) => {
     const category = [listing.main_category, listing.sub_category].filter(Boolean).map(escapeHtml).join(' / ');
     const body = `<article class="card"><h1>${escapeHtml(listing.title)}</h1><div class="hero">${imageHtml}<div>
 <p><strong>${Number.isFinite(price) && price > 0 ? `${escapeHtml(price.toLocaleString('en-ET'))} ETB${listing.unit ? ` / ${escapeHtml(listing.unit)}` : ''}` : 'Contact seller for price'}</strong></p>
-<p>${escapeHtml(listing.location || 'Ethiopia')}</p><p>Seller: ${listing.user_id ? `<a href="https://www.tumbi.app/seller/${encodeURIComponent(String(listing.user_id))}">${escapeHtml(sellerName)}</a>` : escapeHtml(sellerName)}${listing.isVerified ? ' · Verified seller' : ''}</p>
+<p>${escapeHtml(listing.location || 'Ethiopia')}</p><p>Seller: ${listing.user_id ? `<a href="${SITE_ORIGIN}/seller/${encodeURIComponent(String(listing.user_id))}">${escapeHtml(sellerName)}</a>` : escapeHtml(sellerName)}${listing.isVerified ? ' · Verified seller' : ''}</p>
 <p class="muted">${category}</p><a class="button" href="${appUrl}">View listing and contact seller on Tumbi</a></div></div>
 <h2>About this ${isService ? 'service' : 'listing'}</h2><p>${escapeHtml(description)}</p></article>
-<p><a href="https://www.tumbi.app/">Browse construction materials, services, tools, equipment and rentals on Tumbi.</a></p>`;
+<p><a href="${SITE_ORIGIN}/">Browse construction materials, services, tools, equipment and rentals on Tumbi.</a></p>`;
     const structuredData = {
         '@context': 'https://schema.org',
         '@type': isService ? 'Service' : 'Product',
@@ -347,7 +349,7 @@ app.get('/listing/:slug', async (c) => {
 app.get('/seller/:id', async (c) => {
     const sellerId = c.req.param('id');
     if (!/^\d+$/.test(sellerId)) {
-        return c.html(seoPage('Seller not found | Tumbi', 'This seller is not available.', `https://www.tumbi.app/seller/${encodeURIComponent(sellerId)}`, '<h1>Seller not found</h1><a class="button" href="https://www.tumbi.app/">Browse Tumbi</a>', undefined, undefined, 'noindex,follow'), 404);
+        return c.html(seoPage('Seller not found | Tumbi', 'This seller is not available.', `${SITE_ORIGIN}/seller/${encodeURIComponent(sellerId)}`, `<h1>Seller not found</h1><a class="button" href="${SITE_ORIGIN}/">Browse Tumbi</a>`, undefined, undefined, 'noindex,follow'), 404);
     }
     const sql = neon(c.env.DATABASE_URL);
     const rows = await sql`
@@ -361,18 +363,18 @@ app.get('/seller/:id', async (c) => {
         LIMIT 100
     `;
     if (!rows.length) {
-        return c.html(seoPage('Seller not found | Tumbi', 'This seller has no active listings.', `https://www.tumbi.app/seller/${sellerId}`, '<h1>Seller not found</h1><p>This seller has no active listings.</p><a class="button" href="https://www.tumbi.app/">Browse Tumbi</a>', undefined, undefined, 'noindex,follow'), 404, {
+        return c.html(seoPage('Seller not found | Tumbi', 'This seller has no active listings.', `${SITE_ORIGIN}/seller/${sellerId}`, `<h1>Seller not found</h1><p>This seller has no active listings.</p><a class="button" href="${SITE_ORIGIN}/">Browse Tumbi</a>`, undefined, undefined, 'noindex,follow'), 404, {
             'Cache-Control': 'no-store'
         });
     }
     const first = rows[0];
     const name = first.sellerCompanyName || first.sellerName;
-    const canonicalUrl = `https://www.tumbi.app/seller/${sellerId}`;
+    const canonicalUrl = `${SITE_ORIGIN}/seller/${sellerId}`;
     const description = `${name}${first.sellerLocation ? ` in ${first.sellerLocation}` : ''} on Tumbi. Browse ${rows.length} active construction marketplace listings from this ${first.sellerCompanyName ? 'shop' : 'seller'} in Ethiopia.`;
     const listingRows = rows.map((listing: any) => {
         const slug = String(listing.share_slug || listing.id);
         const image = String(listing.image_url || '').split(',')[0].trim();
-        const href = `https://www.tumbi.app/listing/${encodeURIComponent(slug)}`;
+        const href = `${SITE_ORIGIN}/listing/${encodeURIComponent(slug)}`;
         const price = Number(listing.price);
         return `<a class="listing" href="${href}">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(listing.title)}">` : ''}<span><strong>${escapeHtml(listing.title)}</strong><br><span class="muted">${escapeHtml(listing.location || 'Ethiopia')} · ${Number.isFinite(price) && price > 0 ? `${escapeHtml(price.toLocaleString('en-ET'))} ETB` : 'Contact for price'}</span></span></a>`;
     }).join('');
@@ -380,7 +382,7 @@ app.get('/seller/:id', async (c) => {
 ${first.sellerImage ? `<img src="${escapeHtml(first.sellerImage)}" alt="${escapeHtml(name)}" style="width:120px;height:120px;object-fit:cover;border-radius:50%">` : ''}
 ${first.sellerLocation ? `<p>${escapeHtml(first.sellerLocation)}, Ethiopia</p>` : '<p>Ethiopian construction marketplace seller</p>'}
 ${first.isVerified ? '<p>Verified seller on Tumbi</p>' : ''}${first.sellerPhone ? `<p><a class="button" href="tel:${escapeHtml(first.sellerPhone)}">Call seller</a></p>` : ''}
-<h2>Products and services</h2>${listingRows}</section><p><a href="https://www.tumbi.app/?seller=${encodeURIComponent(sellerId)}">Open this shop in Tumbi</a></p>`;
+<h2>Products and services</h2>${listingRows}</section><p><a href="${SITE_ORIGIN}/?seller=${encodeURIComponent(sellerId)}">Open this shop in Tumbi</a></p>`;
     const structuredData = {
         '@context': 'https://schema.org',
         '@type': first.sellerCompanyName ? 'Organization' : 'Person',
@@ -400,7 +402,7 @@ ${first.isVerified ? '<p>Verified seller on Tumbi</p>' : ''}${first.sellerPhone 
                 itemOffered: {
                     '@type': String(listing.main_category || '').toLowerCase().includes('service') ? 'Service' : 'Product',
                     name: listing.title,
-                    url: `https://www.tumbi.app/listing/${encodeURIComponent(String(listing.share_slug || listing.id))}`
+                    url: `${SITE_ORIGIN}/listing/${encodeURIComponent(String(listing.share_slug || listing.id))}`
                 }
             }))
         }
