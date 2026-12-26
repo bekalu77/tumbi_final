@@ -61,6 +61,7 @@ export default function App() {
   const [viewState, setViewState] = useState<ViewState>('home');
   const [selectedListingId, setSelectedListingId] = useState<string | null>(null);
   const [selectedVendorId, setSelectedVendorId] = useState<string | null>(null);
+  const [activeChat, setActiveChat] = useState<ChatSession | null>(null);
   const [editingListing, setEditingListing] = useState<Listing | undefined>(undefined);
   const [isSavingListing, setIsSavingListing] = useState(false);
   const [savedListingIds, setSavedListingIds] = useState<Set<string>>(new Set());
