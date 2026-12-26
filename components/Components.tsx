@@ -165,7 +165,7 @@ export const MaintenanceView = ({ onRetry, language }: { onRetry: () => void, la
     const t = translations[language];
     return (
         <div className="min-h-screen bg-white dark:bg-dark-bg flex flex-col animate-in fade-in duration-700">
-            <header className="bg-tumbi-500 dark:bg-dark-card shadow-md">
+            <header className="sticky top-0 z-30 bg-gray-900 dark:bg-dark-card shadow-md">
                 <div className="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
                     <div className="flex items-center space-x-2 text-white">
                         <TumbiLogo className="w-8 h-8" color="white" />

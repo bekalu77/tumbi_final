@@ -770,20 +770,39 @@ export default function App() {
         {showEditProfile && user && <EditProfileModal user={user} onClose={() => setShowEditProfile(false)} onSave={handleSaveProfile} language={language} />}
         {showAbout && <AboutModal onClose={() => setShowAbout(false)} language={language} />}
         {viewState === 'chat-conversation' && activeChat && user && <ChatConversationView session={activeChat} user={user} onBack={() => setViewState('messages')} language={language} />}
-        {viewState === 'details' && selectedListingId && <DetailView listing={listings.find(l => String(l.id) === String(selectedListingId)) || null} onBack={closeListing} isSaved={savedListingIds.has(selectedListingId)} onToggleSave={toggleSave} user={user} onEdit={(l) => { setEditingListing(l); setViewState('edit'); }} onChat={(l) => {
-             const token = localStorage.getItem('token');
-             if(!user || !token) { setShowAuth(true); return; }
-             fetch(`${API_URL}/api/conversations`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-access-token': token }, body: JSON.stringify({ listingId: l.id }) })
-                .then(r => r.json()).then(d => {
-                    setActiveChat({ conversationId: String(d.id), listingId: String(l.id), listingTitle: l.title, listingImage: l.imageUrls[0], otherUserId: String(l.sellerId), otherUserName: l.sellerName, otherUserImage: l.sellerImage, lastMessage: '', lastMessageDate: new Date() });
-                    setViewState('chat-conversation');
-                });
-        }} onOpenVendor={(id) => openVendor(id)} language={language} />}
+        {viewState === 'details' && selectedListingId && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-md animate-in fade-in duration-200">
+                <div className="bg-white dark:bg-dark-card rounded-3xl overflow-hidden shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto relative animate-in zoom-in-95 duration-200 border border-gray-100 dark:border-dark-border">
+                    <button onClick={closeListing} className="absolute top-4 right-4 z-20 p-2.5 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors">
+                        <XIcon className="w-5 h-5" />
+                    </button>
+                    <DetailView
+                        listing={listings.find(l => String(l.id) === String(selectedListingId)) || null}
+                        onBack={closeListing}
+                        isSaved={savedListingIds.has(selectedListingId)}
+                        onToggleSave={toggleSave}
+                        user={user}
+                        onEdit={(l) => { setEditingListing(l); setViewState('edit'); }}
+                        onChat={(l) => {
+                             const token = localStorage.getItem('token');
+                             if(!user || !token) { setShowAuth(true); return; }
+                             fetch(`${API_URL}/api/conversations`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-access-token': token }, body: JSON.stringify({ listingId: l.id }) })
+                                .then(r => r.json()).then(d => {
+                                    setActiveChat({ conversationId: String(d.id), listingId: String(l.id), listingTitle: l.title, listingImage: l.imageUrls[0], otherUserId: String(l.sellerId), otherUserName: l.sellerName, otherUserImage: l.sellerImage, lastMessage: '', lastMessageDate: new Date() });
+                                    setViewState('chat-conversation');
+                                });
+                        }}
+                        onOpenVendor={(id) => openVendor(id)}
+                        language={language}
+                    />
+                </div>
+            </div>
+        )}
         
         {viewState === 'vendor-profile' && selectedVendorId && <VendorProfileView vendorId={selectedVendorId} listings={listings} onBack={closeVendor} onOpenListing={openListing} language={language} />}
         {(viewState === 'sell' || viewState === 'edit') && <AddListingForm initialData={editingListing} userPhone={user?.phone} onClose={() => setViewState('home')} onSubmit={handleSaveListing} onUploadPhotos={uploadPhotos} isSubmitting={isSavingListing} language={language} />}
         
-        <header className="sticky top-0 z-30 bg-tumbi-500 dark:bg-dark-card shadow-md">
+        <header className="sticky top-0 z-30 bg-gray-900 dark:bg-dark-card shadow-md">
             <div className="max-w-6xl mx-auto px-4 py-3">
                 <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center space-x-2 text-white cursor-pointer" onClick={resetAllFilters}><TumbiLogo className="w-8 h-8" color="white" /><h1 className="text-xl font-bold tracking-tight uppercase">{t.appName}</h1></div>
