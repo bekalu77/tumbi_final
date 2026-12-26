@@ -796,6 +796,14 @@ export default function App() {
                                      headers: { 'Content-Type': 'application/json', 'x-access-token': token },
                                      body: JSON.stringify({ listingId: l.id })
                                  });
+                                 if (res.status === 401) {
+                                     localStorage.removeItem('token');
+                                     localStorage.removeItem('user');
+                                     setUser(null);
+                                     setShowAuth(true);
+                                     alert("Session expired. Please log in again.");
+                                     return;
+                                 }
                                  const d = await res.json();
                                  if (!res.ok) {
                                      alert(d.message || "Failed to start chat.");
@@ -817,7 +825,7 @@ export default function App() {
                                  setViewState('chat-conversation');
                              } catch (err) {
                                  console.error("Chat trigger error:", err);
-                                 alert("Failed to connect to chat server.");
+                                 alert("Failed to connect to chat server. Please check your internet connection.");
                              }
                         }}
                         onOpenVendor={(id) => openVendor(id)}
