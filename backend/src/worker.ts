@@ -369,7 +369,7 @@ app.get('/:mainCategory/:subCategory/:slug', async (c) => {
 
     const listing = rows[0];
     const canonicalUrl = generateShareUrl(listing);
-    const appUrl = `${SITE_ORIGIN}/?listing=${encodeURIComponent(String(listing.share_slug || listing.id))}`;
+    const appUrl = canonicalUrl;
     const sellerName = listing.sellerCompanyName || listing.sellerName || 'Tumbi seller';
     const isService = String(listing.main_category || '').toLowerCase().includes('service');
     const description = String(listing.description || `${listing.title} available in ${listing.location || 'Ethiopia'}.`);

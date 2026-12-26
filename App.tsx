@@ -148,11 +148,8 @@ export default function App() {
 
   const closeVendor = () => {
     setSelectedVendorId(null);
-    setViewState(selectedListingId ? 'details' : 'home');
-    const returnUrl = selectedListingId
-      ? `${window.location.origin}${window.location.pathname}?listing=${encodeURIComponent(selectedListingId)}`
-      : `${window.location.origin}${window.location.pathname}`;
-    window.history.replaceState(selectedListingId ? { listingId: selectedListingId } : {}, '', returnUrl);
+    setViewState('home');
+    window.history.replaceState({}, '', `${window.location.origin}/`);
   };
 
   const handleIncomingUrl = useCallback((urlStr: string) => {
@@ -226,7 +223,7 @@ export default function App() {
         const slug = targetListing.shareSlug || targetListing.share_slug || targetId;
         const newUrl = `${window.location.origin}/${encodeURIComponent(mainCat)}/${encodeURIComponent(subCat)}/${encodeURIComponent(slug)}`;
         window.history.pushState({ listingId: targetId }, '', newUrl);
-    } else if (pushState) {
+    } else if (pushState && isNaN(Number(idOrSlug))) {
         const newUrl = `${window.location.origin}/general/general/${encodeURIComponent(idOrSlug)}`;
         window.history.pushState({ listingId: targetId }, '', newUrl);
     }
