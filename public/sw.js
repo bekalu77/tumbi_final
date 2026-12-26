@@ -1,11 +1,8 @@
-const CACHE_NAME = 'tumbi-cache-v5';
+const CACHE_NAME = 'tumbi-cache-v6';
 const APP_SHELL = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  'https://pub-f4faac6ec4e94df08e2c56afbf983bf1.r2.dev/icon-192.png',
-  'https://pub-f4faac6ec4e94df08e2c56afbf983bf1.r2.dev/icon-512.png',
-  'https://pub-f4faac6ec4e94df08e2c56afbf983bf1.r2.dev/icon.png'
+  '/',
+  '/index.html',
+  '/manifest.webmanifest'
 ];
 
 // Install: cache the app shell
