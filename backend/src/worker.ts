@@ -691,7 +691,8 @@ app.get('/api/listings/:id', async (c) => {
 app.get('/api/share/:slug', async (c) => {
     const slug = c.req.param('slug');
     const sql = neon(c.env.DATABASE_URL);
-    const rows = await sql`SELECT id FROM listings WHERE share_slug = ${slug}`;
+    const listingId = /^\d+$/.test(slug) ? Number(slug) : (slug.match(/-(\d+)$/)?.[1] ? Number(slug.match(/-(\d+)$/)?.[1]) : -1);
+    const rows = await sql`SELECT id FROM listings WHERE share_slug = ${slug} OR id = ${listingId} LIMIT 1`;
     if (!rows.length) return c.json({ message: 'Not found' }, 404);
     return c.json({ id: String(rows[0].id) });
 });

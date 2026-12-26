@@ -189,68 +189,61 @@ export default function App() {
     setSelectedVendorId(null);
     setViewState('details');
     let targetId = idOrSlug;
-    if (isNaN(Number(idOrSlug))) {
+
+    // First try resolving slug or finding by ID/slug in already loaded listings
+    const localMatch = listings.find(l => l.shareSlug === idOrSlug || String(l.id) === String(idOrSlug) || idOrSlug.endsWith(`-${l.id}`));
+    if (localMatch) {
+        setSelectedListingId(String(localMatch.id));
+        targetId = String(localMatch.id);
+    } else {
         // Resolve slug to ID via backend share endpoint
         try {
             const res = await fetch(`${API_URL}/api/share/${idOrSlug}`);
             if (res.ok) {
                 const data = await res.json();
-                targetId = data.id;
+                targetId = String(data.id);
+                setSelectedListingId(targetId);
+            } else {
+                // If slug has ID suffix like -113, extract it directly
+                const match = idOrSlug.match(/-(\d+)$/);
+                if (match) {
+                    targetId = match[1];
+                    setSelectedListingId(targetId);
+                }
             }
-        } catch (e) { console.error("Slug resolution failed", e); }
-
-        // Try to find the listing in the already-loaded list by shareSlug first
-        const localMatch = listings.find(l => l.shareSlug === idOrSlug);
-        if (localMatch) {
-            setSelectedListingId(String(localMatch.id));
-            if (pushState) {
-                window.history.pushState({ listingId: idOrSlug }, '', `${window.location.origin}${window.location.pathname}?listing=${idOrSlug}`);
+        } catch (e) {
+            console.error("Slug resolution failed", e);
+            const match = idOrSlug.match(/-(\d+)$/);
+            if (match) {
+                targetId = match[1];
+                setSelectedListingId(targetId);
             }
-            // Refresh in background without blocking UI
-            fetch(`${API_URL}/api/listings/${localMatch.id}`, { cache: 'no-store' })
-                .then(r => r.ok ? r.json() : null)
-                .then(data => { if (data) setListings(prev => prev.map(l => String(l.id) === String(data.id) ? { ...l, ...data } : l)); })
-                .catch(() => {});
-            return;
         }
     }
 
-    setSelectedListingId(targetId.toString()); 
-    const targetListing = listings.find(l => String(l.id) === String(targetId));
-    if (pushState && targetListing) {
-        const mainCat = (targetListing.mainCategory || targetListing.main_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
-        const subCat = (targetListing.subCategory || targetListing.sub_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
-        const slug = targetListing.shareSlug || targetListing.share_slug || targetId;
-        const newUrl = `${window.location.origin}/${encodeURIComponent(mainCat)}/${encodeURIComponent(subCat)}/${encodeURIComponent(slug)}`;
-        window.history.pushState({ listingId: targetId }, '', newUrl);
-    } else if (pushState && isNaN(Number(idOrSlug))) {
-        const newUrl = `${window.location.origin}/general/general/${encodeURIComponent(idOrSlug)}`;
-        window.history.pushState({ listingId: targetId }, '', newUrl);
+    if (pushState) {
+        const targetListing = listings.find(l => String(l.id) === String(targetId));
+        if (targetListing) {
+            const mainCat = (targetListing.mainCategory || targetListing.main_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+            const subCat = (targetListing.subCategory || targetListing.sub_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+            const slug = targetListing.shareSlug || targetListing.share_slug || targetId;
+            window.history.pushState({ listingId: targetId }, '', `${window.location.origin}/${encodeURIComponent(mainCat)}/${encodeURIComponent(subCat)}/${encodeURIComponent(slug)}`);
+        }
     }
 
-    // If listing is already loaded locally, show it instantly
-    const cached = listings.find(l => String(l.id) === String(targetId));
-    if (cached) {
-        // Refresh in background without blocking UI
-        fetch(`${API_URL}/api/listings/${targetId}`, { cache: 'no-store' })
-            .then(r => r.ok ? r.json() : null)
-            .then(data => { if (data) setListings(prev => prev.map(l => String(l.id) === String(data.id) ? { ...l, ...data } : l)); })
-            .catch(() => {});
-        return;
-    }
-
-    // Only fetch for listings not already in the list (e.g., external shared links)
+    // Always fetch latest data for targetId to ensure listing displays even if not in feed
     try {
         const response = await fetch(`${API_URL}/api/listings/${targetId}`, { cache: 'no-store' });
         if (response.ok) {
             const data = await response.json();
+            setSelectedListingId(String(data.id));
             setListings(prev => {
-                const exists = prev.find(l => String(l.id) === String(targetId));
-                if (exists) return prev.map(l => String(l.id) === String(targetId) ? { ...l, ...data } : l);
+                const exists = prev.find(l => String(l.id) === String(data.id));
+                if (exists) return prev.map(l => String(l.id) === String(data.id) ? { ...l, ...data } : l);
                 return [data, ...prev];
             });
         }
-    } catch (err) { console.error("Failed to fetch shared listing:", err); }
+    } catch (err) { console.error("Failed to fetch listing detail:", err); }
   };
 
   const closeListing = () => {

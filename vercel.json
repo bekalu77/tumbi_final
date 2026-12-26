@@ -9,16 +9,8 @@
       "destination": "https://tumbi-backend.bekalu77.workers.dev/google-merchant.xml"
     },
     {
-      "source": "/:mainCategory/:subCategory/:slug",
-      "destination": "https://tumbi-backend.bekalu77.workers.dev/:mainCategory/:subCategory/:slug"
-    },
-    {
-      "source": "/listing/:slug",
-      "destination": "https://tumbi-backend.bekalu77.workers.dev/listing/:slug"
-    },
-    {
-      "source": "/seller/:id",
-      "destination": "https://tumbi-backend.bekalu77.workers.dev/seller/:id"
+      "source": "/((?!api|sitemap\\.xml|google-merchant\\.xml).*)",
+      "destination": "/index.html"
     }
   ]
 }
