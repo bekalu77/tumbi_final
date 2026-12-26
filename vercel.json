@@ -5,6 +5,14 @@
       "destination": "https://tumbi-backend.bekalu77.workers.dev/sitemap.xml"
     },
     {
+      "source": "/google-merchant.xml",
+      "destination": "https://tumbi-backend.bekalu77.workers.dev/google-merchant.xml"
+    },
+    {
+      "source": "/:mainCategory/:subCategory/:slug",
+      "destination": "https://tumbi-backend.bekalu77.workers.dev/:mainCategory/:subCategory/:slug"
+    },
+    {
       "source": "/listing/:slug",
       "destination": "https://tumbi-backend.bekalu77.workers.dev/listing/:slug"
     },

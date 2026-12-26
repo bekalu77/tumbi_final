@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://www.tumbi.app/sitemap.xml
+Sitemap: https://www.tumbi.com.et/sitemap.xml

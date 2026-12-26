@@ -162,6 +162,24 @@ export default function App() {
         if (listingParam) { openListing(listingParam, false); return; }
         const sellerParam = url.searchParams.get('seller');
         if (sellerParam) { setSelectedListingId(null); openVendor(sellerParam, false); return; }
+
+        // Handle hierarchical path like /mainCategory/subCategory/slug or /listing/slug or /seller/id
+        const pathSegments = url.pathname.split('/').filter(Boolean);
+        if (pathSegments.length >= 3) {
+            // e.g. /tool_and_equipment/hand_powertools/handjigsaw001
+            const slug = pathSegments[2];
+            if (slug) { openListing(slug, false); return; }
+        } else if (pathSegments.length === 2) {
+            if (pathSegments[0] === 'listing' && pathSegments[1]) {
+                openListing(pathSegments[1], false);
+                return;
+            } else if (pathSegments[0] === 'seller' && pathSegments[1]) {
+                setSelectedListingId(null);
+                openVendor(pathSegments[1], false);
+                return;
+            }
+        }
+
         // Handle manifest shortcuts
         const sellParam = url.searchParams.get('sell');
         if (sellParam !== null) { setViewState('sell'); return; }
@@ -201,9 +219,16 @@ export default function App() {
     }
 
     setSelectedListingId(targetId.toString()); 
-    if (pushState) {
-        const newUrl = `${window.location.origin}${window.location.pathname}?listing=${idOrSlug}`;
-        window.history.pushState({ listingId: idOrSlug }, '', newUrl);
+    const targetListing = listings.find(l => String(l.id) === String(targetId));
+    if (pushState && targetListing) {
+        const mainCat = (targetListing.mainCategory || targetListing.main_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+        const subCat = (targetListing.subCategory || targetListing.sub_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+        const slug = targetListing.shareSlug || targetListing.share_slug || targetId;
+        const newUrl = `${window.location.origin}/${encodeURIComponent(mainCat)}/${encodeURIComponent(subCat)}/${encodeURIComponent(slug)}`;
+        window.history.pushState({ listingId: targetId }, '', newUrl);
+    } else if (pushState) {
+        const newUrl = `${window.location.origin}/general/general/${encodeURIComponent(idOrSlug)}`;
+        window.history.pushState({ listingId: targetId }, '', newUrl);
     }
 
     // If listing is already loaded locally, show it instantly
@@ -234,7 +259,7 @@ export default function App() {
   const closeListing = () => {
     setViewState('home');
     setSelectedListingId(null);
-    const cleanUrl = `${window.location.origin}${window.location.pathname}`;
+    const cleanUrl = `${window.location.origin}/`;
     window.history.pushState({}, '', cleanUrl);
   };
 
@@ -260,13 +285,15 @@ export default function App() {
       setPageSeo({
         title: "Tumbi | Ethiopia's Construction Marketplace",
         description: 'Find construction materials, tools, equipment, rentals, and skilled services from sellers across Ethiopia.',
-        url: 'https://www.tumbi.app/'
+        url: 'https://www.tumbi.com.et/'
       });
       return;
     }
 
+    const mainCat = (listing.mainCategory || listing.main_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    const subCat = (listing.subCategory || listing.sub_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
     const slug = listing.shareSlug || listing.share_slug || listing.id;
-    const url = `https://www.tumbi.app/listing/${encodeURIComponent(slug)}`;
+    const url = `https://www.tumbi.com.et/${encodeURIComponent(mainCat)}/${encodeURIComponent(subCat)}/${encodeURIComponent(slug)}`;
     const sellerName = listing.sellerCompanyName || listing.sellerName;
     const description = [listing.description, listing.location, sellerName && `Sold by ${sellerName}`]
       .filter(Boolean)

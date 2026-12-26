@@ -83,7 +83,7 @@ export const AboutContent = ({ language }: { language: Language }) => {
     const PHONE = '0993550504';
     const TELEGRAM_GROUP = 'https://t.me/+7SxvEqsVjFM0Yjc8';
     const TELEGRAM_CHANNEL = 'https://t.me/tumbi_conmart';
-    const WEBSITE = 'https://tumbi.app/';
+    const WEBSITE = 'https://www.tumbi.com.et/';
 
     return (
         <div className="space-y-5">
@@ -128,7 +128,7 @@ export const AboutContent = ({ language }: { language: Language }) => {
                         <div className="w-10 h-10 bg-tumbi-100 dark:bg-tumbi-900/30 rounded-lg flex items-center justify-center text-tumbi-600 dark:text-tumbi-400 flex-shrink-0"><TumbiLogo className="w-5 h-5" color="currentColor" /></div>
                         <div>
                             <p className="text-xs text-gray-400">{t.aboutVisitWebsite}</p>
-                            <p className="font-bold text-gray-900 dark:text-dark-text text-sm">tumbi.app</p>
+                            <p className="font-bold text-gray-900 dark:text-dark-text text-sm">tumbi.com.et</p>
                         </div>
                     </div>
                     <ChevronRightIcon className="w-5 h-5 text-gray-300 group-hover:text-tumbi-500 transition-colors" />
@@ -1025,7 +1025,7 @@ export const VendorProfileView = ({ vendorId, listings, onBack, onOpenListing, l
     useEffect(() => {
         if (!firstListing) return;
         const name = vendorCompanyName || vendorName;
-        const url = `https://www.tumbi.app/seller/${encodeURIComponent(vendorId)}`;
+        const url = `https://www.tumbi.com.et/seller/${encodeURIComponent(vendorId)}`;
         const description = `${name}${vendorLocation ? ` in ${vendorLocation}` : ''} on Tumbi. Browse ${vendorListings.length} active construction marketplace listings from this ${vendorCompanyName ? 'shop' : 'seller'} in Ethiopia.`;
         setPageSeo({
             title: `${name} | Tumbi`,
@@ -1045,14 +1045,19 @@ export const VendorProfileView = ({ vendorId, listings, onBack, onOpenListing, l
                 hasOfferCatalog: {
                     '@type': 'OfferCatalog',
                     name: `${name} listings`,
-                    itemListElement: vendorListings.slice(0, 20).map(listing => ({
-                        '@type': 'Offer',
-                        itemOffered: {
-                            '@type': (listing.mainCategory || listing.main_category || '').toLowerCase().includes('service') ? 'Service' : 'Product',
-                            name: listing.title,
-                            url: `https://www.tumbi.app/listing/${encodeURIComponent(listing.shareSlug || listing.share_slug || listing.id)}`
-                        }
-                    }))
+                    itemListElement: vendorListings.slice(0, 20).map(listing => {
+                        const mainCat = (listing.mainCategory || listing.main_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+                        const subCat = (listing.subCategory || listing.sub_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+                        const slug = listing.shareSlug || listing.share_slug || listing.id;
+                        return {
+                            '@type': 'Offer',
+                            itemOffered: {
+                                '@type': (listing.mainCategory || listing.main_category || '').toLowerCase().includes('service') ? 'Service' : 'Product',
+                                name: listing.title,
+                                url: `https://www.tumbi.com.et/${encodeURIComponent(mainCat)}/${encodeURIComponent(subCat)}/${encodeURIComponent(slug)}`
+                            }
+                        };
+                    })
                 }
             }
         });
@@ -1565,7 +1570,10 @@ export const DetailView = ({ listing, onBack, isSaved, onToggleSave, user, onEdi
     // Share logic
     const handleShare = async () => {
         try {
-            const shareUrl = `${window.location.origin}/listing/${encodeURIComponent(safeListing.shareSlug || safeListing.share_slug || safeListing.id)}`;
+            const mainCat = (safeListing.mainCategory || safeListing.main_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+            const subCat = (safeListing.subCategory || safeListing.sub_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+            const slug = safeListing.shareSlug || safeListing.share_slug || safeListing.id;
+            const shareUrl = `${window.location.origin}/${encodeURIComponent(mainCat)}/${encodeURIComponent(subCat)}/${encodeURIComponent(slug)}`;
             await Share.share({
                 title: safeListing.title,
                 text: `${safeListing.title} - ${t.currency} ${safeListing.price.toLocaleString()}\nCheck this out on Tumbi!`,

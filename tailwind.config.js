@@ -11,17 +11,17 @@ export default {
     extend: {
       colors: {
         tumbi: {
-          50: '#f0f7f7',
-          100: '#ddeff0',
-          200: '#c2e0e2',
-          300: '#9cceda',
-          400: '#70b8c8',
-          500: '#52a1b6',
-          600: '#40879c',
-          700: '#366e82',
-          800: '#305b6b',
-          900: '#2b4f5b',
-          950: '#1a323c',
+          50: '#fff7ed',
+          100: '#ffedd5',
+          200: '#fed7aa',
+          300: '#fdba74',
+          400: '#fb923c',
+          500: '#f97316', // Vibrant construction orange matching the logo
+          600: '#ea580c',
+          700: '#c2410c',
+          800: '#9a3412',
+          900: '#7c2d12',
+          950: '#431407',
         },
         dark: {
           bg: '#1a1a1a', // Main background

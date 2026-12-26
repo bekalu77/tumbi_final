@@ -19,6 +19,14 @@ type Variables = {
 
 const SITE_ORIGIN = 'https://www.tumbi.com.et';
 
+function generateShareUrl(listing: any): string {
+    const mainCat = (listing.main_category || listing.mainCategory || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    const subCat = (listing.sub_category || listing.subCategory || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    const slug = listing.share_slug || listing.shareSlug || listing.id;
+    return `${SITE_ORIGIN}/${encodeURIComponent(mainCat)}/${encodeURIComponent(subCat)}/${encodeURIComponent(slug)}`;
+}
+
+
 const app = new Hono<{ Bindings: Bindings; Variables: Variables }>();
 
 const TELEGRAM_CHATS = [
@@ -48,7 +56,7 @@ async function postToTelegram(listing: any, env: Bindings) {
 
     const header = sellerCompanyName || sellerName || 'Tumbi Marketplace';
     const firstImage = listing.imageUrls && listing.imageUrls.length > 0 ? listing.imageUrls[0] : null;
-    const shareUrl = `${SITE_ORIGIN}/listing/${encodeURIComponent(listing.share_slug || listing.id)}`;
+    const shareUrl = generateShareUrl(listing);
     
     const caption = `
 🚀 *${header}*
@@ -265,16 +273,18 @@ app.get('/', (c) => c.json({ status: 'ok', service: 'tumbi-backend' }));
 app.get('/sitemap.xml', async (c) => {
     const sql = neon(c.env.DATABASE_URL);
     const rows = await sql`
-        SELECT id, share_slug, user_id
+        SELECT id, share_slug, user_id, main_category, sub_category
         FROM listings
         WHERE status = 'active'
         ORDER BY id DESC
     `;
-    const urls = new Set<string>([`${SITE_ORIGIN}/`]);
+    const urls = new Set<string>([`${SITE_ORIGIN}/`, `${SITE_ORIGIN}/google-merchant.xml`]);
     const sellers = new Set<string>();
     for (const row of rows) {
+        const mainCat = (row.main_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+        const subCat = (row.sub_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
         const slug = String(row.share_slug || row.id);
-        urls.add(`${SITE_ORIGIN}/listing/${encodeURIComponent(slug)}`);
+        urls.add(`${SITE_ORIGIN}/${encodeURIComponent(mainCat)}/${encodeURIComponent(subCat)}/${encodeURIComponent(slug)}`);
         if (row.user_id) sellers.add(String(row.user_id));
     }
     for (const sellerId of sellers) {
@@ -287,7 +297,60 @@ app.get('/sitemap.xml', async (c) => {
     });
 });
 
-app.get('/listing/:slug', async (c) => {
+app.get('/google-merchant.xml', async (c) => {
+    const sql = neon(c.env.DATABASE_URL);
+    const rows = await sql`
+        SELECT l.*, u.name AS "sellerName", u.company_name AS "sellerCompanyName"
+        FROM listings l
+        LEFT JOIN users u ON l.user_id = u.id
+        WHERE l.status = 'active'
+        ORDER BY l.id DESC
+        LIMIT 5000
+    `;
+    const items = rows.map((r: any) => {
+        const link = generateShareUrl(r);
+        const title = escapeHtml(r.title);
+        const desc = escapeHtml(r.description || r.title);
+        const price = Number(r.price);
+        const priceStr = Number.isFinite(price) && price > 0 ? `${price.toFixed(2)} ETB` : '0.00 ETB';
+        const image = String(r.image_url || '').split(',')[0].trim();
+        const category = escapeHtml([r.main_category, r.sub_category].filter(Boolean).join(' > '));
+        const condition = 'new';
+        const availability = 'in stock';
+
+        return `<item>
+  <g:id>${r.id}</g:id>
+  <g:title>${title}</g:title>
+  <g:description>${desc}</g:description>
+  <g:link>${escapeHtml(link)}</g:link>
+  ${image ? `<g:image_link>${escapeHtml(image)}</g:image_link>` : ''}
+  <g:condition>${condition}</g:condition>
+  <g:availability>${availability}</g:availability>
+  <g:price>${priceStr}</g:price>
+  <g:brand>${escapeHtml(r.sellerCompanyName || r.sellerName || 'Tumbi Vendor')}</g:brand>
+  <g:product_type>${category}</g:product_type>
+</item>`;
+    }).join('\n');
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+<channel>
+<title>Tumbi Construction Marketplace Products</title>
+<link>${SITE_ORIGIN}</link>
+<description>Ethiopia's construction marketplace products and materials feed</description>
+${items}
+</channel>
+</rss>`;
+
+    return c.body(xml, 200, {
+        'Content-Type': 'application/xml; charset=UTF-8',
+        'Cache-Control': 'public, max-age=300, s-maxage=300'
+    });
+});
+
+app.get('/:mainCategory/:subCategory/:slug', async (c) => {
+    const mainCategory = c.req.param('mainCategory');
+    const subCategory = c.req.param('subCategory');
     const slug = c.req.param('slug');
     const listingId = /^\d+$/.test(slug) ? Number(slug) : -1;
     const sql = neon(c.env.DATABASE_URL);
@@ -299,13 +362,13 @@ app.get('/listing/:slug', async (c) => {
         LIMIT 1
     `;
     if (!rows.length) {
-        return c.html(seoPage('Listing not found | Tumbi', 'This listing is no longer available.', `${SITE_ORIGIN}/listing/${encodeURIComponent(slug)}`, `<h1>Listing not found</h1><p>This listing may have been removed or is no longer active.</p><a class="button" href="${SITE_ORIGIN}/">Browse Tumbi</a>`, undefined, undefined, 'noindex,follow'), 404, {
+        return c.html(seoPage('Listing not found | Tumbi', 'This listing is no longer available.', `${SITE_ORIGIN}/${encodeURIComponent(mainCategory)}/${encodeURIComponent(subCategory)}/${encodeURIComponent(slug)}`, `<h1>Listing not found</h1><p>This listing may have been removed or is no longer active.</p><a class="button" href="${SITE_ORIGIN}/">Browse Tumbi</a>`, undefined, undefined, 'noindex,follow'), 404, {
             'Cache-Control': 'no-store'
         });
     }
 
     const listing = rows[0];
-    const canonicalUrl = `${SITE_ORIGIN}/listing/${encodeURIComponent(String(listing.share_slug || listing.id))}`;
+    const canonicalUrl = generateShareUrl(listing);
     const appUrl = `${SITE_ORIGIN}/?listing=${encodeURIComponent(String(listing.share_slug || listing.id))}`;
     const sellerName = listing.sellerCompanyName || listing.sellerName || 'Tumbi seller';
     const isService = String(listing.main_category || '').toLowerCase().includes('service');
@@ -346,6 +409,21 @@ app.get('/listing/:slug', async (c) => {
     });
 });
 
+app.get('/listing/:slug', async (c) => {
+    const slug = c.req.param('slug');
+    const listingId = /^\d+$/.test(slug) ? Number(slug) : -1;
+    const sql = neon(c.env.DATABASE_URL);
+    const rows = await sql`
+        SELECT main_category, sub_category, share_slug, id FROM listings WHERE status = 'active' AND (share_slug = ${slug} OR id = ${listingId}) LIMIT 1
+    `;
+    if (!rows.length) return c.redirect(`${SITE_ORIGIN}/`, 302);
+    const row = rows[0];
+    const mainCat = (row.main_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    const subCat = (row.sub_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    const canonicalSlug = String(row.share_slug || row.id);
+    return c.redirect(`${SITE_ORIGIN}/${encodeURIComponent(mainCat)}/${encodeURIComponent(subCat)}/${encodeURIComponent(canonicalSlug)}`, 301);
+});
+
 app.get('/seller/:id', async (c) => {
     const sellerId = c.req.param('id');
     if (!/^\d+$/.test(sellerId)) {
@@ -372,9 +450,11 @@ app.get('/seller/:id', async (c) => {
     const canonicalUrl = `${SITE_ORIGIN}/seller/${sellerId}`;
     const description = `${name}${first.sellerLocation ? ` in ${first.sellerLocation}` : ''} on Tumbi. Browse ${rows.length} active construction marketplace listings from this ${first.sellerCompanyName ? 'shop' : 'seller'} in Ethiopia.`;
     const listingRows = rows.map((listing: any) => {
+        const mainCat = (listing.main_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+        const subCat = (listing.sub_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
         const slug = String(listing.share_slug || listing.id);
         const image = String(listing.image_url || '').split(',')[0].trim();
-        const href = `${SITE_ORIGIN}/listing/${encodeURIComponent(slug)}`;
+        const href = `${SITE_ORIGIN}/${encodeURIComponent(mainCat)}/${encodeURIComponent(subCat)}/${encodeURIComponent(slug)}`;
         const price = Number(listing.price);
         return `<a class="listing" href="${href}">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(listing.title)}">` : ''}<span><strong>${escapeHtml(listing.title)}</strong><br><span class="muted">${escapeHtml(listing.location || 'Ethiopia')} · ${Number.isFinite(price) && price > 0 ? `${escapeHtml(price.toLocaleString('en-ET'))} ETB` : 'Contact for price'}</span></span></a>`;
     }).join('');
@@ -397,14 +477,19 @@ ${first.isVerified ? '<p>Verified seller on Tumbi</p>' : ''}${first.sellerPhone 
         hasOfferCatalog: {
             '@type': 'OfferCatalog',
             name: `${name} listings`,
-            itemListElement: rows.slice(0, 20).map((listing: any) => ({
-                '@type': 'Offer',
-                itemOffered: {
-                    '@type': String(listing.main_category || '').toLowerCase().includes('service') ? 'Service' : 'Product',
-                    name: listing.title,
-                    url: `${SITE_ORIGIN}/listing/${encodeURIComponent(String(listing.share_slug || listing.id))}`
-                }
-            }))
+            itemListElement: rows.slice(0, 20).map((listing: any) => {
+                const mainCat = (listing.main_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+                const subCat = (listing.sub_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+                const slug = String(listing.share_slug || listing.id);
+                return {
+                    '@type': 'Offer',
+                    itemOffered: {
+                        '@type': String(listing.main_category || '').toLowerCase().includes('service') ? 'Service' : 'Product',
+                        name: listing.title,
+                        url: `${SITE_ORIGIN}/${encodeURIComponent(mainCat)}/${encodeURIComponent(subCat)}/${encodeURIComponent(slug)}`
+                    }
+                };
+            })
         }
     };
     return c.html(seoPage(`${name} | Tumbi Seller`, description, canonicalUrl, body, first.sellerImage, structuredData), 200, {
