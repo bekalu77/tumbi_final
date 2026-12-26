@@ -783,14 +783,42 @@ export default function App() {
                         onToggleSave={toggleSave}
                         user={user}
                         onEdit={(l) => { setEditingListing(l); setViewState('edit'); }}
-                        onChat={(l) => {
+                        onChat={async (l) => {
                              const token = localStorage.getItem('token');
                              if(!user || !token) { setShowAuth(true); return; }
-                             fetch(`${API_URL}/api/conversations`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-access-token': token }, body: JSON.stringify({ listingId: l.id }) })
-                                .then(r => r.json()).then(d => {
-                                    setActiveChat({ conversationId: String(d.id), listingId: String(l.id), listingTitle: l.title, listingImage: l.imageUrls[0], otherUserId: String(l.sellerId), otherUserName: l.sellerName, otherUserImage: l.sellerImage, lastMessage: '', lastMessageDate: new Date() });
-                                    setViewState('chat-conversation');
-                                });
+                             if (String(user.id) === String(l.sellerId)) {
+                                 alert(t.cantChatSelf || "You cannot chat with yourself on your own listing.");
+                                 return;
+                             }
+                             try {
+                                 const res = await fetch(`${API_URL}/api/conversations`, {
+                                     method: 'POST',
+                                     headers: { 'Content-Type': 'application/json', 'x-access-token': token },
+                                     body: JSON.stringify({ listingId: l.id })
+                                 });
+                                 const d = await res.json();
+                                 if (!res.ok) {
+                                     alert(d.message || "Failed to start chat.");
+                                     return;
+                                 }
+                                 const img = Array.isArray(l.imageUrls) && l.imageUrls.length > 0 ? l.imageUrls[0] : '';
+                                 setActiveChat({
+                                     conversationId: String(d.id),
+                                     listingId: String(l.id),
+                                     listingTitle: l.title,
+                                     listingImage: img,
+                                     otherUserId: String(l.sellerId),
+                                     otherUserName: l.sellerName || 'Seller',
+                                     otherUserImage: l.sellerImage,
+                                     lastMessage: '',
+                                     lastMessageDate: new Date()
+                                 });
+                                 setSelectedListingId(null);
+                                 setViewState('chat-conversation');
+                             } catch (err) {
+                                 console.error("Chat trigger error:", err);
+                                 alert("Failed to connect to chat server.");
+                             }
                         }}
                         onOpenVendor={(id) => openVendor(id)}
                         language={language}

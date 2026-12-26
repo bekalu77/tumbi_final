@@ -106,6 +106,7 @@ export const translations = {
     sortBy: 'Sort By',
     viewAll: 'View All',
     mostPopular: 'Most Popular',
+    cantChatSelf: 'You cannot chat with yourself on your own listing.',
   },
   am: {
     appName: 'ቱምቢ',
@@ -211,5 +212,6 @@ export const translations = {
     sortBy: 'በዚህ ደርድር',
     viewAll: 'ሁሉንም እይ',
     mostPopular: 'በጣም ተወዳጅ',
+    cantChatSelf: 'በራስዎ ማስታወቂያ ላይ ከራስዎ ጋር መወያየት አይችሉም።',
   }
 };
