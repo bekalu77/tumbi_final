@@ -191,33 +191,26 @@ export default function App() {
     setViewState('details');
     let targetId = idOrSlug;
 
-    // First try resolving slug or finding by ID/slug in already loaded listings
-    const localMatch = listings.find(l => l.shareSlug === idOrSlug || String(l.id) === String(idOrSlug) || idOrSlug.endsWith(`-${l.id}`));
-    if (localMatch) {
-        setSelectedListingId(String(localMatch.id));
-        targetId = String(localMatch.id);
+    // Extract numeric ID directly if slug ends with -120 or is numeric 120
+    const idMatch = idOrSlug.match(/-(\d+)$/) || idOrSlug.match(/^(\d+)$/);
+    if (idMatch) {
+        targetId = idMatch[1];
+        setSelectedListingId(targetId);
     } else {
-        // Resolve slug to ID via backend share endpoint
-        try {
-            const res = await fetch(`${API_URL}/api/share/${idOrSlug}`);
-            if (res.ok) {
-                const data = await res.json();
-                targetId = String(data.id);
-                setSelectedListingId(targetId);
-            } else {
-                // If slug has ID suffix like -113, extract it directly
-                const match = idOrSlug.match(/-(\d+)$/);
-                if (match) {
-                    targetId = match[1];
+        const localMatch = listings.find(l => l.shareSlug === idOrSlug || String(l.id) === String(idOrSlug));
+        if (localMatch) {
+            setSelectedListingId(String(localMatch.id));
+            targetId = String(localMatch.id);
+        } else {
+            try {
+                const res = await fetch(`${API_URL}/api/share/${encodeURIComponent(idOrSlug)}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    targetId = String(data.id);
                     setSelectedListingId(targetId);
                 }
-            }
-        } catch (e) {
-            console.error("Slug resolution failed", e);
-            const match = idOrSlug.match(/-(\d+)$/);
-            if (match) {
-                targetId = match[1];
-                setSelectedListingId(targetId);
+            } catch (e) {
+                console.error("Slug resolution failed", e);
             }
         }
     }
