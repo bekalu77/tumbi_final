@@ -776,7 +776,12 @@ export default function App() {
                         onChat={async (l) => {
                              const token = localStorage.getItem('token');
                              if(!user || !token) { setShowAuth(true); return; }
-                             if (String(user.id) === String(l.sellerId)) {
+
+                             // Get safe listing ID
+                             const listingId = l.id || (l as any).id;
+                             const sellerId = l.sellerId || (l as any).user_id;
+
+                             if (sellerId && String(user.id) === String(sellerId)) {
                                  alert(t.cantChatSelf || "You cannot chat with yourself on your own listing.");
                                  return;
                              }
@@ -784,7 +789,7 @@ export default function App() {
                                  const res = await fetch(`${API_URL}/api/conversations`, {
                                      method: 'POST',
                                      headers: { 'Content-Type': 'application/json', 'x-access-token': token },
-                                     body: JSON.stringify({ listingId: l.id })
+                                     body: JSON.stringify({ listingId: listingId })
                                  });
                                  if (res.status === 401) {
                                      localStorage.removeItem('token');
@@ -802,10 +807,10 @@ export default function App() {
                                  const img = Array.isArray(l.imageUrls) && l.imageUrls.length > 0 ? l.imageUrls[0] : '';
                                  setActiveChat({
                                      conversationId: String(d.id),
-                                     listingId: String(l.id),
+                                     listingId: String(listingId),
                                      listingTitle: l.title,
                                      listingImage: img,
-                                     otherUserId: String(l.sellerId),
+                                     otherUserId: String(sellerId || ''),
                                      otherUserName: l.sellerName || 'Seller',
                                      otherUserImage: l.sellerImage,
                                      lastMessage: '',
@@ -813,9 +818,9 @@ export default function App() {
                                  });
                                  setSelectedListingId(null);
                                  setViewState('chat-conversation');
-                             } catch (err) {
+                             } catch (err: any) {
                                  console.error("Chat trigger error:", err);
-                                 alert("Failed to connect to chat server. Please check your internet connection.");
+                                 alert(`Failed to start chat: ${err?.message || err || 'Network or server error'}`);
                              }
                         }}
                         onOpenVendor={(id) => openVendor(id)}
