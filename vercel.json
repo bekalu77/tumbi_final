@@ -9,7 +9,7 @@
       "destination": "https://tumbi-backend.bekalu77.workers.dev/google-merchant.xml"
     },
     {
-      "source": "/((?!api|sitemap\\.xml|google-merchant\\.xml).*)",
+      "source": "/((?!assets/|api/|sitemap\\.xml|google-merchant\\.xml|manifest\\.webmanifest|robots\\.txt|.*\\.[a-zA-Z0-9]+$).*)",
       "destination": "/index.html"
     }
   ]
