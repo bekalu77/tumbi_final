@@ -760,66 +760,73 @@ export default function App() {
                     <button onClick={closeListing} className="absolute top-4 right-4 z-20 p-2.5 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors">
                         <XIcon className="w-5 h-5" />
                     </button>
-                    <DetailView
-                        listing={listings.find(l => String(l.id) === String(selectedListingId)) || null}
-                        onBack={closeListing}
-                        isSaved={savedListingIds.has(selectedListingId)}
-                        onToggleSave={toggleSave}
-                        user={user}
-                        onEdit={(l) => { setEditingListing(l); setViewState('edit'); }}
-                        onChat={async (l) => {
-                             const token = localStorage.getItem('token');
-                             if(!user || !token) { setShowAuth(true); return; }
+                    {listings.find(l => String(l.id) === String(selectedListingId)) ? (
+                        <DetailView
+                            listing={listings.find(l => String(l.id) === String(selectedListingId)) || null}
+                            onBack={closeListing}
+                            isSaved={savedListingIds.has(selectedListingId)}
+                            onToggleSave={toggleSave}
+                            user={user}
+                            onEdit={(l) => { setEditingListing(l); setViewState('edit'); }}
+                            onChat={async (l) => {
+                                 const token = localStorage.getItem('token');
+                                 if(!user || !token) { setShowAuth(true); return; }
 
-                             // Get safe listing ID
-                             const listingId = l.id || (l as any).id;
-                             const sellerId = l.sellerId || (l as any).user_id;
+                                 // Get safe listing ID
+                                 const listingId = l.id || (l as any).id;
+                                 const sellerId = l.sellerId || (l as any).user_id;
 
-                             if (sellerId && String(user.id) === String(sellerId)) {
-                                 alert(t.cantChatSelf || "You cannot chat with yourself on your own listing.");
-                                 return;
-                             }
-                             try {
-                                 const res = await fetch(`${API_URL}/api/conversations`, {
-                                     method: 'POST',
-                                     headers: { 'Content-Type': 'application/json', 'x-access-token': token },
-                                     body: JSON.stringify({ listingId: listingId })
-                                 });
-                                 if (res.status === 401) {
-                                     localStorage.removeItem('token');
-                                     localStorage.removeItem('user');
-                                     setUser(null);
-                                     setShowAuth(true);
-                                     alert("Session expired. Please log in again.");
+                                 if (sellerId && String(user.id) === String(sellerId)) {
+                                     alert(t.cantChatSelf || "You cannot chat with yourself on your own listing.");
                                      return;
                                  }
-                                 const d = await res.json();
-                                 if (!res.ok) {
-                                     alert(d.message || "Failed to start chat.");
-                                     return;
+                                 try {
+                                     const res = await fetch(`${API_URL}/api/conversations`, {
+                                         method: 'POST',
+                                         headers: { 'Content-Type': 'application/json', 'x-access-token': token },
+                                         body: JSON.stringify({ listingId: listingId })
+                                     });
+                                     if (res.status === 401) {
+                                         localStorage.removeItem('token');
+                                         localStorage.removeItem('user');
+                                         setUser(null);
+                                         setShowAuth(true);
+                                         alert("Session expired. Please log in again.");
+                                         return;
+                                     }
+                                     const d = await res.json();
+                                     if (!res.ok) {
+                                         alert(d.message || "Failed to start chat.");
+                                         return;
+                                     }
+                                     const img = Array.isArray(l.imageUrls) && l.imageUrls.length > 0 ? l.imageUrls[0] : '';
+                                     setActiveChat({
+                                         conversationId: String(d.id),
+                                         listingId: String(listingId),
+                                         listingTitle: l.title,
+                                         listingImage: img,
+                                         otherUserId: String(sellerId || ''),
+                                         otherUserName: l.sellerName || 'Seller',
+                                         otherUserImage: l.sellerImage,
+                                         lastMessage: '',
+                                         lastMessageDate: new Date()
+                                     });
+                                     setSelectedListingId(null);
+                                     setViewState('chat-conversation');
+                                 } catch (err: any) {
+                                     console.error("Chat trigger error:", err);
+                                     alert(`Failed to start chat: ${err?.message || err || 'Network or server error'}`);
                                  }
-                                 const img = Array.isArray(l.imageUrls) && l.imageUrls.length > 0 ? l.imageUrls[0] : '';
-                                 setActiveChat({
-                                     conversationId: String(d.id),
-                                     listingId: String(listingId),
-                                     listingTitle: l.title,
-                                     listingImage: img,
-                                     otherUserId: String(sellerId || ''),
-                                     otherUserName: l.sellerName || 'Seller',
-                                     otherUserImage: l.sellerImage,
-                                     lastMessage: '',
-                                     lastMessageDate: new Date()
-                                 });
-                                 setSelectedListingId(null);
-                                 setViewState('chat-conversation');
-                             } catch (err: any) {
-                                 console.error("Chat trigger error:", err);
-                                 alert(`Failed to start chat: ${err?.message || err || 'Network or server error'}`);
-                             }
-                        }}
-                        onOpenVendor={(id) => openVendor(id)}
-                        language={language}
-                    />
+                            }}
+                            onOpenVendor={(id) => openVendor(id)}
+                            language={language}
+                        />
+                    ) : (
+                        <div className="flex flex-col items-center justify-center p-12 text-center">
+                            <RefreshCwIcon className="w-8 h-8 text-tumbi-600 animate-spin mb-4" />
+                            <p className="text-sm font-bold text-gray-700 dark:text-dark-text">{t.findingDeals || 'Loading product...'}</p>
+                        </div>
+                    )}
                 </div>
             </div>
         )}
