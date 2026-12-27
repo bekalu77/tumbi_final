@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import { neon } from '@neondatabase/serverless';
 import bcrypt from 'bcryptjs';
 import { sign, verify } from 'hono/jwt';
+import { buildPushPayload, type PushSubscription as WebPushSubscription, type VapidKeys } from '@block65/webcrypto-web-push';
 
 type Bindings = {
     DATABASE_URL: string;
@@ -11,6 +12,9 @@ type Bindings = {
     R2_PUBLIC_URL: string;
     ADMIN_PHONE: string;
     TELEGRAM_BOT_TOKEN: string;
+    VAPID_PUBLIC_KEY: string;
+    VAPID_PRIVATE_KEY: string;
+    VAPID_SUBJECT: string;
 }
 
 type Variables = {
@@ -66,12 +70,179 @@ function serializeSponsorAd(row: any, includeImageKey = false) {
     };
 }
 
+type ParsedNewsArticle = {
+    title: string;
+    summary: string;
+    author: string;
+    publishedAt: string;
+    content: string;
+};
+
+const NEWS_PAGE_SIZE = 12;
+const MAX_NEWS_ARTICLE_SIZE = 1024 * 1024;
+
+function parseNewsScalar(value: string): string {
+    const trimmed = value.trim();
+    if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
+        try {
+            return JSON.parse(trimmed) as string;
+        } catch {
+            return trimmed.slice(1, -1);
+        }
+    }
+    if (trimmed.startsWith("'") && trimmed.endsWith("'")) {
+        return trimmed.slice(1, -1).replace(/''/g, "'");
+    }
+    return trimmed;
+}
+
+function parseNewsMarkdown(markdown: string): { article: ParsedNewsArticle } | { error: string } {
+    const match = markdown.replace(/^\uFEFF/, '').match(/^---\r?\n([\s\S]*?)\r?\n---\s*(?:\r?\n|$)([\s\S]*)$/);
+    if (!match) return { error: 'Add YAML front matter between --- lines before the article.' };
+
+    const fields: Record<string, string> = {};
+    for (const line of match[1].split(/\r?\n/)) {
+        const separator = line.indexOf(':');
+        if (separator < 1) return { error: 'Each front matter field must use key: value format.' };
+        const key = line.slice(0, separator).trim();
+        if (!['title', 'date', 'summary', 'author'].includes(key)) return { error: `Unsupported front matter field: ${key}.` };
+        if (key in fields) return { error: `Duplicate front matter field: ${key}.` };
+        fields[key] = parseNewsScalar(line.slice(separator + 1));
+    }
+
+    const title = fields.title?.trim() || '';
+    const summary = fields.summary?.trim() || '';
+    const author = fields.author?.trim() || 'Tumbi';
+    const publishedAt = fields.date?.trim() || '';
+    const content = match[2].trim();
+    const parsedDate = new Date(`${publishedAt}T00:00:00.000Z`);
+    if (!title || title.length > 160) return { error: 'Article title is required and must be 160 characters or fewer.' };
+    if (!summary || summary.length > 500) return { error: 'Article summary is required and must be 500 characters or fewer.' };
+    if (!author || author.length > 120) return { error: 'Article author must be 120 characters or fewer.' };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(publishedAt) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== publishedAt) {
+        return { error: 'Article date must be a valid date in YYYY-MM-DD format.' };
+    }
+    if (!content) return { error: 'Article content is required after the front matter.' };
+    return { article: { title, summary, author, publishedAt, content } };
+}
+
+function isUploadedNewsFile(value: unknown): value is { name: string; size: number; text: () => Promise<string> } {
+    return typeof value === 'object'
+        && value !== null
+        && 'name' in value
+        && typeof value.name === 'string'
+        && 'size' in value
+        && typeof value.size === 'number'
+        && 'text' in value
+        && typeof value.text === 'function';
+}
+
+function createNewsSlug(title: string): string {
+    const base = title.normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 70) || 'article';
+    return `${base}-${crypto.randomUUID().slice(0, 8)}`;
+}
+
+function serializeNewsArticle(row: any, content?: string) {
+    const publishedAt = row.published_at instanceof Date
+        ? row.published_at.toISOString().slice(0, 10)
+        : String(row.published_at).slice(0, 10);
+    return {
+        id: String(row.id),
+        slug: row.slug,
+        title: row.title,
+        summary: row.summary,
+        author: row.author,
+        publishedAt,
+        ...(content === undefined ? {} : { content })
+    };
+}
+
 const AD_IMAGE_EXTENSIONS: Record<string, string> = {
     'image/jpeg': 'jpg',
     'image/png': 'png',
     'image/webp': 'webp'
 };
 const MAX_AD_IMAGE_SIZE = 8 * 1024 * 1024;
+const PUSH_ENDPOINT_HOSTS = [
+    'fcm.googleapis.com',
+    'push.services.mozilla.com',
+    'push.apple.com',
+    'notify.windows.com'
+];
+
+type PushSubscriptionRow = {
+    id: number;
+    endpoint: string;
+    subscription: WebPushSubscription | string;
+    language: string;
+};
+
+type PushNotificationData = {
+    title: string;
+    body: string;
+    url: string;
+    tag: string;
+};
+
+function isAllowedPushEndpoint(value: string): boolean {
+    try {
+        const endpoint = new URL(value);
+        return endpoint.protocol === 'https:'
+            && !endpoint.port
+            && PUSH_ENDPOINT_HOSTS.some(host => endpoint.hostname === host || endpoint.hostname.endsWith(`.${host}`));
+    } catch {
+        return false;
+    }
+}
+
+async function sendPush(env: Bindings, row: PushSubscriptionRow, data: PushNotificationData): Promise<void> {
+    try {
+        const subscription = typeof row.subscription === 'string'
+            ? JSON.parse(row.subscription) as WebPushSubscription
+            : row.subscription;
+        const vapid: VapidKeys = {
+            subject: env.VAPID_SUBJECT,
+            publicKey: env.VAPID_PUBLIC_KEY,
+            privateKey: env.VAPID_PRIVATE_KEY
+        };
+        const payload = await buildPushPayload({ data, options: { ttl: 3600, urgency: 'high' } }, subscription, vapid);
+        const response = await fetch(subscription.endpoint, payload);
+
+        if (response.status === 404 || response.status === 410) {
+            const sql = neon(env.DATABASE_URL);
+            await sql`DELETE FROM push_subscriptions WHERE id = ${row.id} AND endpoint = ${row.endpoint}`;
+        } else if (!response.ok) {
+            console.error(`Push delivery failed with status ${response.status} for subscription ${row.id}`);
+        }
+    } catch (error) {
+        console.error(`Push delivery failed for subscription ${row.id}:`, error);
+    }
+}
+
+async function sendPushToUser(
+    env: Bindings,
+    userId: number,
+    preference: 'notify_messages' | 'daily_listing_reminder',
+    createData: (language: 'en' | 'am') => PushNotificationData
+): Promise<void> {
+    if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) {
+        console.error('Push delivery skipped: VAPID keys or subject are not configured.');
+        return;
+    }
+
+    const sql = neon(env.DATABASE_URL);
+    const rows = preference === 'notify_messages'
+        ? await sql`SELECT id, endpoint, subscription, language FROM push_subscriptions WHERE user_id = ${userId} AND notify_messages = TRUE`
+        : await sql`SELECT id, endpoint, subscription, language FROM push_subscriptions WHERE user_id = ${userId} AND daily_listing_reminder = TRUE`;
+    const subscriptions = rows as PushSubscriptionRow[];
+
+    await Promise.all(subscriptions.map(row => sendPush(env, row, createData(row.language === 'am' ? 'am' : 'en'))));
+}
 
 function validateSponsorAdImage(image: File): string | null {
     if (!AD_IMAGE_EXTENSIONS[image.type]) return 'Upload a JPEG, PNG, or WebP image.';
@@ -284,9 +455,12 @@ app.use('/api/*', async (c, next) => {
         (path === '/api/register' && method === 'POST') ||
         (path === '/api/login' && method === 'POST') ||
         (path === '/api/ads' && method === 'GET') ||
+        (path === '/api/news' && method === 'GET') ||
+        (path.match(/^\/api\/news\/[a-z0-9-]+$/) && method === 'GET') ||
         (path === '/api/listings' && method === 'GET') ||
         (path.match(/^\/api\/listings\/\d+$/) && method === 'GET') ||
         (path.match(/^\/api\/share\/[a-z0-9-]+$/) && method === 'GET') || 
+        (path === '/api/notifications/vapid-public-key' && method === 'GET') ||
         method === 'OPTIONS';
 
     if (isPublic) return await next();
@@ -717,6 +891,101 @@ app.get('/api/ads', async (c) => {
     return c.json(rows.map(row => serializeSponsorAd(row)));
 });
 
+app.get('/api/news', async (c) => {
+    const pageValue = c.req.query('page') ?? '0';
+    const page = Number(pageValue);
+    if (!/^\d+$/.test(pageValue) || !Number.isSafeInteger(page) || page > 10000) {
+        return c.json({ message: 'Invalid news page.' }, 400);
+    }
+    const sql = neon(c.env.DATABASE_URL);
+    const rows = await sql`
+        SELECT id, slug, title, summary, author, published_at
+        FROM news_articles
+        ORDER BY published_at DESC, created_at DESC, id DESC
+        LIMIT ${NEWS_PAGE_SIZE + 1}
+        OFFSET ${page * NEWS_PAGE_SIZE}
+    `;
+    const hasMore = rows.length > NEWS_PAGE_SIZE;
+    c.header('Cache-Control', 'public, max-age=60');
+    return c.json({
+        articles: rows.slice(0, NEWS_PAGE_SIZE).map(row => serializeNewsArticle(row)),
+        hasMore
+    });
+});
+
+app.get('/api/news/:slug', async (c) => {
+    const slug = c.req.param('slug');
+    const sql = neon(c.env.DATABASE_URL);
+    const rows = await sql`
+        SELECT id, slug, title, summary, author, published_at, object_key
+        FROM news_articles
+        WHERE slug = ${slug}
+        LIMIT 1
+    `;
+    if (!rows.length || typeof rows[0].object_key !== 'string' || !rows[0].object_key.startsWith('news/')) {
+        return c.json({ message: 'Article not found.' }, 404);
+    }
+    const object = await c.env.R2_BUCKET.get(rows[0].object_key);
+    if (!object) {
+        console.error(`Construction news article is missing from R2: ${slug}`);
+        return c.json({ message: 'Article content is unavailable.' }, 503);
+    }
+    c.header('Cache-Control', 'public, max-age=60');
+    return c.json(serializeNewsArticle(rows[0], await object.text()));
+});
+
+app.get('/api/admin/news', async (c) => {
+    if (!c.get('user')?.isAdmin) return c.json({ message: 'Not authorized' }, 403);
+    const sql = neon(c.env.DATABASE_URL);
+    const rows = await sql`
+        SELECT id, slug, title, summary, author, published_at
+        FROM news_articles
+        ORDER BY published_at DESC, created_at DESC, id DESC
+    `;
+    c.header('Cache-Control', 'no-store');
+    return c.json(rows.map(row => serializeNewsArticle(row)));
+});
+
+app.post('/api/admin/news', async (c) => {
+    if (!c.get('user')?.isAdmin) return c.json({ message: 'Not authorized' }, 403);
+    const formData = await c.req.formData();
+    const fileValue: unknown = formData.get('file');
+    if (!isUploadedNewsFile(fileValue)) return c.json({ message: 'Choose a Markdown article file.' }, 400);
+    const file = fileValue;
+    if (!file.name.toLowerCase().endsWith('.md')) return c.json({ message: 'Upload a .md Markdown file.' }, 400);
+    if (file.size === 0 || file.size > MAX_NEWS_ARTICLE_SIZE) {
+        return c.json({ message: 'Article files must be between 1 byte and 1 MB.' }, 400);
+    }
+    const markdown = await file.text();
+    const parsed = parseNewsMarkdown(markdown);
+    if ('error' in parsed) return c.json({ message: parsed.error }, 400);
+
+    const slug = createNewsSlug(parsed.article.title);
+    const objectKey = `news/${slug}.md`;
+    await c.env.R2_BUCKET.put(objectKey, markdown, {
+        httpMetadata: {
+            contentType: 'text/markdown; charset=utf-8',
+            cacheControl: 'private, no-store'
+        }
+    });
+    try {
+        const sql = neon(c.env.DATABASE_URL);
+        const rows = await sql`
+            INSERT INTO news_articles (slug, title, summary, author, published_at, object_key)
+            VALUES (${slug}, ${parsed.article.title}, ${parsed.article.summary}, ${parsed.article.author}, CAST(${parsed.article.publishedAt} AS DATE), ${objectKey})
+            RETURNING id, slug, title, summary, author, published_at
+        `;
+        return c.json({ article: serializeNewsArticle(rows[0]) }, 201);
+    } catch (error) {
+        try {
+            await c.env.R2_BUCKET.delete(objectKey);
+        } catch (cleanupError) {
+            console.error('Failed to remove news article from R2 after database insert failed:', cleanupError);
+        }
+        throw error;
+    }
+});
+
 app.get('/api/admin/ads', async (c) => {
     if (!c.get('user')?.isAdmin) return c.json({ message: 'Not authorized' }, 403);
     const sql = neon(c.env.DATABASE_URL);
@@ -1045,6 +1314,94 @@ app.post('/api/upload', async (c) => {
     } catch (e: any) { return c.json({ message: e.message }, 500); }
 });
 
+// --- PUSH NOTIFICATIONS ---
+app.get('/api/notifications/vapid-public-key', (c) => {
+    if (!c.env.VAPID_PUBLIC_KEY) return c.json({ message: 'Push notifications are not configured.' }, 503);
+    return c.json({ publicKey: c.env.VAPID_PUBLIC_KEY });
+});
+
+app.get('/api/notifications/preferences', async (c) => {
+    const endpoint = c.req.query('endpoint') || '';
+    if (endpoint.length > 2048 || !isAllowedPushEndpoint(endpoint)) {
+        return c.json({ message: 'Invalid push subscription endpoint.' }, 400);
+    }
+
+    const user = c.get('user');
+    const sql = neon(c.env.DATABASE_URL);
+    const rows = await sql`
+        SELECT notify_messages, daily_listing_reminder
+        FROM push_subscriptions
+        WHERE user_id = ${parseInt(String(user.id))} AND endpoint = ${endpoint}
+        LIMIT 1
+    `;
+    return c.json({
+        notifyMessages: rows[0]?.notify_messages || false,
+        dailyListingReminder: rows[0]?.daily_listing_reminder || false
+    });
+});
+
+app.post('/api/notifications/subscriptions', async (c) => {
+    const user = c.get('user');
+    const body = await c.req.json();
+    const rawSubscription = body?.subscription;
+    const endpoint = typeof rawSubscription?.endpoint === 'string' ? rawSubscription.endpoint : '';
+    const authKey = rawSubscription?.keys?.auth;
+    const publicKey = rawSubscription?.keys?.p256dh;
+    const notifyMessages = body?.notifyMessages === true;
+    const dailyListingReminder = body?.dailyListingReminder === true;
+    const language = body?.language;
+
+    if (endpoint.length > 2048 || !isAllowedPushEndpoint(endpoint)) {
+        return c.json({ message: 'Invalid push subscription endpoint.' }, 400);
+    }
+    if (typeof authKey !== 'string' || authKey.length < 8 || authKey.length > 128 || typeof publicKey !== 'string' || publicKey.length < 40 || publicKey.length > 256) {
+        return c.json({ message: 'Invalid push subscription keys.' }, 400);
+    }
+    if (language !== 'en' && language !== 'am') return c.json({ message: 'Invalid notification language.' }, 400);
+    if (!notifyMessages && !dailyListingReminder) {
+        return c.json({ message: 'At least one notification type must be enabled.' }, 400);
+    }
+
+    const subscription: WebPushSubscription = {
+        endpoint,
+        expirationTime: typeof rawSubscription.expirationTime === 'number' ? rawSubscription.expirationTime : null,
+        keys: { auth: authKey, p256dh: publicKey }
+    };
+    const sql = neon(c.env.DATABASE_URL);
+    const owner = await sql`SELECT user_id FROM push_subscriptions WHERE endpoint = ${endpoint} LIMIT 1`;
+    if (owner.length && String(owner[0].user_id) !== String(user.id)) {
+        return c.json({ message: 'This push subscription is already linked to another account.' }, 409);
+    }
+
+    const saved = await sql`
+        INSERT INTO push_subscriptions (user_id, endpoint, subscription, notify_messages, daily_listing_reminder, language)
+        VALUES (${parseInt(String(user.id))}, ${endpoint}, ${JSON.stringify(subscription)}::jsonb, ${notifyMessages}, ${dailyListingReminder}, ${language})
+        ON CONFLICT (endpoint) DO UPDATE SET
+            subscription = EXCLUDED.subscription,
+            notify_messages = EXCLUDED.notify_messages,
+            daily_listing_reminder = EXCLUDED.daily_listing_reminder,
+            language = EXCLUDED.language,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE push_subscriptions.user_id = EXCLUDED.user_id
+        RETURNING id
+    `;
+    if (!saved.length) return c.json({ message: 'This push subscription is already linked to another account.' }, 409);
+    return c.json({ message: 'Notification preferences saved.' });
+});
+
+app.delete('/api/notifications/subscriptions', async (c) => {
+    const user = c.get('user');
+    const body = await c.req.json();
+    const endpoint = typeof body?.endpoint === 'string' ? body.endpoint : '';
+    if (endpoint.length > 2048 || !isAllowedPushEndpoint(endpoint)) {
+        return c.json({ message: 'Invalid push subscription endpoint.' }, 400);
+    }
+
+    const sql = neon(c.env.DATABASE_URL);
+    await sql`DELETE FROM push_subscriptions WHERE user_id = ${parseInt(String(user.id))} AND endpoint = ${endpoint}`;
+    return c.json({ message: 'Notification subscription removed.' });
+});
+
 // --- CHAT ---
 app.post('/api/conversations', async (c) => {
     try {
@@ -1174,6 +1531,17 @@ app.post('/api/messages', async (c) => {
         
         if (result.length === 0) throw new Error('Insert failed');
 
+        c.executionCtx.waitUntil(
+            sendPushToUser(c.env, recvId, 'notify_messages', language => ({
+                title: language === 'am' ? 'አዲስ መልዕክት በቱምቢ' : 'New message on Tumbi',
+                body: language === 'am'
+                    ? `${user.name || 'Tumbi'} መልዕክት ልከዋል።`
+                    : `${user.name || 'Someone'} sent you a message.`,
+                url: `${SITE_ORIGIN}/?open=messages`,
+                tag: `message-${convId}`
+            })).catch(error => console.error('Failed to queue new-message push notification:', error))
+        );
+
         return c.json({ 
             ...result[0], 
             id: String(result[0].id), 
@@ -1276,12 +1644,49 @@ app.get('/:mainCategory/:subCategory/:slug', async (c) => {
     });
 });
 
-export default app;
-
 const isLocal = true; // Temporary flag for local dev check in onError
 
-// --- SCHEDULED BACKUP ---
-export async function scheduled(event: ScheduledEvent, env: Bindings, ctx: ExecutionContext) {
+const DAILY_REMINDER_CRON = '0 6 * * *';
+
+async function sendDailyListingReminders(env: Bindings): Promise<void> {
+    if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) {
+        console.error('Daily listing reminders skipped: VAPID keys or subject are not configured.');
+        return;
+    }
+
+    const sql = neon(env.DATABASE_URL);
+    const subscriptions = await sql`
+        SELECT id, endpoint, subscription, language
+        FROM push_subscriptions
+        WHERE daily_listing_reminder = TRUE
+    ` as PushSubscriptionRow[];
+    if (!subscriptions.length) return;
+
+    const listingCount = await sql`
+        SELECT COUNT(*) AS count
+        FROM listings
+        WHERE status = 'active' AND created_at >= NOW() - INTERVAL '24 hours'
+    `;
+    const recentCount = Number(listingCount[0]?.count || 0);
+
+    for (let index = 0; index < subscriptions.length; index += 25) {
+        const batch = subscriptions.slice(index, index + 25);
+        await Promise.all(batch.map(row => sendPush(env, row, {
+            title: row.language === 'am' ? 'አዳዲስ ዝርዝሮች በቱምቢ' : 'Recent listings on Tumbi',
+            body: row.language === 'am'
+                ? recentCount > 0
+                    ? `ባለፉት 24 ሰዓታት ${recentCount} አዳዲስ ማስታወቂያዎች ተጨምረዋል።`
+                    : 'ዛሬ በቱምቢ ያሉትን አዳዲስ ዝርዝሮች ይመልከቱ።'
+                : recentCount > 0
+                    ? `${recentCount} new listings were added in the past 24 hours.`
+                    : 'See the latest tools, materials, and services on Tumbi.',
+            url: `${SITE_ORIGIN}/?open=recent`,
+            tag: 'daily-recent-listings'
+        })));
+    }
+}
+
+async function runDailyDatabaseBackup(env: Bindings): Promise<void> {
     console.log('Starting daily database backup...');
     
     try {
@@ -1314,3 +1719,18 @@ export async function scheduled(event: ScheduledEvent, env: Bindings, ctx: Execu
         console.error('❌ Daily backup failed:', error);
     }
 }
+
+export default {
+    fetch: app.fetch,
+    async scheduled(event: ScheduledEvent, env: Bindings, _ctx: ExecutionContext) {
+        if (event.cron === DAILY_REMINDER_CRON) {
+            try {
+                await sendDailyListingReminders(env);
+            } catch (error) {
+                console.error('Daily listing reminders failed:', error);
+            }
+            return;
+        }
+        await runDailyDatabaseBackup(env);
+    }
+};

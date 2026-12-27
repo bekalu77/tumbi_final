@@ -1,11 +1,12 @@
 
-import React, { useState, useRef, useEffect, memo } from 'react';
+import React, { useState, useRef, useEffect, useCallback, memo } from 'react';
 import { Listing, Category, User, Message, ChatSession, CompanySummary } from '../types';
-import { SearchIcon, MapPinIcon, PlusIcon, MinusIcon, ArrowLeftIcon, UserIcon, MessageCircleIcon, SaveIcon, CameraIcon, SettingsIcon, HelpCircleIcon, LogOutIcon, HammerIcon, PhoneIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, SunIcon, MoonIcon, TrashIcon, BookmarkIcon, TumbiLogo, RefreshCwIcon, ShareIcon, EyeIcon, VerifiedIcon } from './Icons';
+import { SearchIcon, MapPinIcon, PlusIcon, MinusIcon, ArrowLeftIcon, UserIcon, MessageCircleIcon, SaveIcon, CameraIcon, SettingsIcon, HelpCircleIcon, LogOutIcon, HammerIcon, PhoneIcon, XIcon, ChevronLeftIcon, ChevronRightIcon, SunIcon, MoonIcon, TrashIcon, BookmarkIcon, TumbiLogo, RefreshCwIcon, ShareIcon, EyeIcon, VerifiedIcon, BellIcon, NewspaperIcon } from './Icons';
 import { getCategories, getSubCategories, getMeasurementUnits, getCities, getUnitDisplay, CATEGORIES_DATA, SUB_CATEGORIES_DATA } from '../constants';
 import { translations, Language } from '../translations';
 import { Share } from '@capacitor/share';
 import { setPageSeo } from '../src/seo';
+import NotificationSettings from './NotificationSettings';
 
 const API_URL = import.meta.env.VITE_API_URL || "https://tumbi-backend.bekalu77.workers.dev";
 
@@ -1241,48 +1242,75 @@ export const CompanyCard = ({ company, onClick, language }: { company: CompanySu
 export const MessagesView = ({ user, onOpenChat, onUnreadCountChange, language }: { user: User, onOpenChat: (session: ChatSession) => void, onUnreadCountChange?: (count: number) => void, language: Language }) => {
     const [sessions, setSessions] = useState<ChatSession[]>([]);
     const [loading, setLoading] = useState(true);
-    const [selectedSession, setSelectedSession] = useState<ChatSession | null>(null);
+    const [loadError, setLoadError] = useState('');
     const t = translations[language];
-    useEffect(() => {
-        const loadConversations = async () => {
-            const token = localStorage.getItem('token');
-            if (!token) { setLoading(false); return; }
-            try {
-                const res = await fetch(`${API_URL}/api/conversations`, { headers: { 'x-access-token': token } });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.message);
-                setSessions(data);
-                onUnreadCountChange?.(data.reduce((sum: number, s: ChatSession) => sum + (s.unreadCount || 0), 0));
-            } catch (error) { console.error(error); } finally { setLoading(false); }
+    const loadConversations = useCallback(async () => {
+        const token = localStorage.getItem('token');
+        if (!token) { setLoading(false); return; }
+        setLoading(true);
+        setLoadError('');
+        try {
+            const res = await fetch(`${API_URL}/api/conversations`, { headers: { 'x-access-token': token } });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || t.failedToLoadMessages);
+            if (!Array.isArray(data)) throw new Error(t.failedToLoadMessages);
+            setSessions(data);
+            onUnreadCountChange?.(data.reduce((sum: number, s: ChatSession) => sum + (s.unreadCount || 0), 0));
+        } catch (error) {
+            console.error(error);
+            setLoadError(error instanceof Error ? error.message : t.failedToLoadMessages);
+        } finally {
+            setLoading(false);
         }
-        loadConversations();
-    }, [user]);
-    if (loading) return <div className="p-10 text-center text-gray-400">...</div>;
+    }, [onUnreadCountChange, t.failedToLoadMessages]);
+
+    useEffect(() => { void loadConversations(); }, [loadConversations, user.id]);
+
     return (
-        <div className="max-w-7xl mx-auto h-[calc(100vh-240px)] bg-white dark:bg-dark-card rounded-xl shadow-md overflow-hidden flex flex-col md:flex-row my-2">
-            <div className={`w-full md:w-96 border-r flex flex-col ${selectedSession ? 'hidden md:flex' : 'flex'}`}>
-                <div className="p-4 border-b bg-gray-50 dark:bg-dark-bg"><h2 className="text-lg font-bold dark:text-dark-text">{t.messages}</h2></div>
-                <div className="flex-1 overflow-y-auto">{sessions.length === 0 ? <div className="text-center py-10 text-gray-500">{t.noMessages}</div> : sessions.map(session => (
-                            <div key={session.conversationId} onClick={() => { if(window.innerWidth < 768) onOpenChat(session); else setSelectedSession(session); }} 
-                                className={`p-4 border-b flex items-center space-x-3 cursor-pointer transition-colors ${selectedSession?.conversationId === session.conversationId ? 'bg-tumbi-50' : 'hover:bg-gray-50'}`}>
-                                <Avatar src={session.otherUserImage} name={session.otherUserName} size="md" />
-                                <div className="flex-1 min-w-0">
-                                    <h3 className="font-bold text-sm truncate dark:text-dark-text">{session.otherUserName}</h3>
-                                    <p className="text-xs text-tumbi-600 truncate">{session.listingTitle}</p>
-                                    <p className="text-xs truncate text-gray-500">{session.lastMessage}</p>
+        <section className="mx-auto my-2 flex h-[calc(100dvh-220px)] min-h-[360px] max-w-4xl flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-md dark:border-dark-border dark:bg-dark-card">
+            <header className="flex items-center justify-between border-b bg-gray-50 p-4 dark:border-dark-border dark:bg-dark-bg">
+                <h2 className="text-lg font-bold dark:text-dark-text">{t.messages}</h2>
+                {!loading && !loadError && <span className="text-sm text-gray-500">{sessions.length}</span>}
+            </header>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+                {loading ? (
+                    <div className="flex h-full items-center justify-center gap-3 text-gray-500">
+                        <RefreshCwIcon className="h-5 w-5 animate-spin" />
+                        <span>{t.loading}</span>
+                    </div>
+                ) : loadError ? (
+                    <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+                        <p className="text-sm text-red-600">{loadError}</p>
+                        <button onClick={() => void loadConversations()} className="rounded-lg border px-4 py-2 text-sm font-semibold hover:bg-gray-50 dark:border-dark-border dark:hover:bg-dark-bg">{t.retry}</button>
+                    </div>
+                ) : sessions.length === 0 ? (
+                    <div className="flex h-full items-center justify-center p-6 text-center text-gray-500">{t.noMessages}</div>
+                ) : (
+                    <div className="divide-y dark:divide-dark-border">
+                        {sessions.map(session => (
+                            <button key={session.conversationId} type="button" onClick={() => { setSessions(current => current.map(item => item.conversationId === session.conversationId ? { ...item, unreadCount: 0 } : item)); onOpenChat(session); }} className="flex w-full items-center space-x-3 p-4 text-left transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-tumbi-600 dark:hover:bg-dark-bg">
+                                <div className="relative shrink-0">
+                                    <Avatar src={session.otherUserImage} name={session.otherUserName} size="md" />
+                                    {!!session.unreadCount && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-tumbi-600 dark:border-dark-card" />}
                                 </div>
-                            </div>
-                        ))}</div></div>
-            <div className={`flex-1 flex flex-col ${!selectedSession ? 'hidden md:flex items-center justify-center bg-gray-50 dark:bg-dark-bg' : 'flex'}`}>
-                {selectedSession ? <ChatConversationView session={selectedSession} user={user} onBack={() => setSelectedSession(null)} embedded={true} language={language} /> : <div className="text-center"><p className="text-gray-400">{t.messages}</p></div>}
+                                <div className="min-w-0 flex-1">
+                                    <h3 className="truncate text-sm font-bold dark:text-dark-text">{session.otherUserName}</h3>
+                                    <p className="truncate text-xs text-tumbi-600">{session.listingTitle}</p>
+                                    <p className="truncate text-xs text-gray-500">{session.lastMessage}</p>
+                                </div>
+                                {!!session.unreadCount && <span className="shrink-0 rounded-full bg-tumbi-600 px-2 py-0.5 text-xs font-semibold text-white">{session.unreadCount}</span>}
+                            </button>
+                        ))}
+                    </div>
+                )}
             </div>
-        </div>
+        </section>
     );
 };
 
 // --- Profile View ---
-export const ProfileView = ({ user, listings, onLogout, onOpenListing, onEditListing, onDeleteListing, onEditProfile, onSaveProfile, onOpenAbout, onManageAds, language }: { user: User, listings: Listing[], onLogout: () => void, onOpenListing: (id: string) => void, onEditListing: (listing: Listing) => void, onDeleteListing: (id: string) => void, onEditProfile: () => void, onSaveProfile: (data: any) => void, onOpenAbout: () => void, onManageAds: () => void, language: Language }) => {
-    const [subPage, setSubPage] = useState<'main' | 'my-listings' | 'settings' | 'about'>('main');
+export const ProfileView = ({ user, listings, onLogout, onOpenListing, onEditListing, onDeleteListing, onEditProfile, onSaveProfile, onOpenAbout, onManageAds, onManageNews, language }: { user: User, listings: Listing[], onLogout: () => void, onOpenListing: (id: string) => void, onEditListing: (listing: Listing) => void, onDeleteListing: (id: string) => void, onEditProfile: () => void, onSaveProfile: (data: any) => void, onOpenAbout: () => void, onManageAds: () => void, onManageNews: () => void, language: Language }) => {
+    const [subPage, setSubPage] = useState<'main' | 'my-listings' | 'settings' | 'notifications' | 'about'>('main');
     const [userListings, setUserListings] = useState<Listing[]>([]);
     const t = translations[language];
     
@@ -1301,11 +1329,27 @@ export const ProfileView = ({ user, listings, onLogout, onOpenListing, onEditLis
     const menuItems = [
         { id: 'my-listings', label: user?.isAdmin ? t.allAds : t.myAds, icon: <BookmarkIcon className="w-5 h-5" /> },
         { id: 'settings', label: t.editProfile, icon: <UserIcon className="w-5 h-5" /> },
+        { id: 'notifications', label: t.notificationSettingsTitle, icon: <BellIcon className="w-5 h-5" /> },
         { id: 'about', label: t.aboutHelp, icon: <HelpCircleIcon className="w-5 h-5" /> },
         ...(user.isAdmin ? [{ id: 'manage-ads', label: t.manageSponsorAds, icon: <ShareIcon className="w-5 h-5" /> }] : []),
+        ...(user.isAdmin ? [{ id: 'manage-news', label: t.manageConstructionNews, icon: <NewspaperIcon className="w-5 h-5" /> }] : []),
     ];
 
     const renderMobileView = () => {
+        if (subPage === 'notifications') {
+            return (
+                <div className="mx-auto max-w-4xl p-4 pb-24 lg:hidden">
+                    <div className="mb-6 flex items-center gap-4">
+                        <button onClick={() => setSubPage('main')} aria-label={t.back} className="rounded-full p-2 transition-colors hover:bg-gray-100 dark:hover:bg-dark-bg"><ChevronLeftIcon className="h-6 w-6 dark:text-dark-text" /></button>
+                        <h2 className="text-2xl font-bold dark:text-dark-text">{t.notificationSettingsTitle}</h2>
+                    </div>
+                    <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm dark:border-dark-border dark:bg-dark-card">
+                        <NotificationSettings language={language} />
+                    </div>
+                </div>
+            );
+        }
+
         if (subPage === 'my-listings') {
             return (
                 <div className="max-w-4xl mx-auto p-4 pb-24">
@@ -1331,6 +1375,7 @@ export const ProfileView = ({ user, listings, onLogout, onOpenListing, onEditLis
                             if (item.id === 'settings') onEditProfile();
                             else if (item.id === 'about') onOpenAbout();
                             else if (item.id === 'manage-ads') onManageAds();
+                            else if (item.id === 'manage-news') onManageNews();
                             else setSubPage(item.id as any);
                         }} className="w-full flex items-center justify-between p-4 bg-white dark:bg-dark-card rounded-xl border border-gray-100 dark:border-dark-border font-bold text-gray-700 dark:text-dark-text hover:border-tumbi-200 transition-all group">
                             <div className="flex items-center gap-3">
@@ -1379,6 +1424,7 @@ export const ProfileView = ({ user, listings, onLogout, onOpenListing, onEditLis
                                         if (item.id === 'settings') onEditProfile();
                                         else if (item.id === 'about') onOpenAbout();
                                         else if (item.id === 'manage-ads') onManageAds();
+                                        else if (item.id === 'manage-news') onManageNews();
                                         else setSubPage(item.id as any);
                                     }}
                                     className={`w-full flex items-center gap-3 px-6 py-4 transition-all ${activeItem === item.id ? 'bg-tumbi-50 text-tumbi-700 dark:bg-tumbi-900/30 dark:text-tumbi-400' : 'text-gray-600 dark:text-dark-subtext hover:bg-gray-50 dark:hover:bg-dark-bg'}`}
@@ -1441,6 +1487,11 @@ export const ProfileView = ({ user, listings, onLogout, onOpenListing, onEditLis
                                 <EditProfileForm user={user} onSave={onSaveProfile} language={language} />
                             </div>
                         )}
+                        {activeItem === 'notifications' && (
+                            <div className="animate-in fade-in slide-in-from-right-4 duration-300">
+                                <NotificationSettings language={language} />
+                            </div>
+                        )}
                         {activeItem === 'about' && (
                             <div className="animate-in fade-in slide-in-from-right-4 duration-300 max-w-2xl mx-auto">
                                 <AboutContent language={language} />
@@ -1461,50 +1512,98 @@ export const ProfileView = ({ user, listings, onLogout, onOpenListing, onEditLis
 };
 
 // --- Chat Conversation View ---
-export const ChatConversationView = ({ session, user, onBack, embedded = false, language }: { session: ChatSession; user: User; onBack: () => void; embedded?: boolean, language: Language }) => {
+export const ChatConversationView = ({ session, user, onBack, language }: { session: ChatSession; user: User; onBack: () => void; language: Language }) => {
     const [messages, setMessages] = useState<Message[]>([]);
     const [newMessage, setNewMessage] = useState('');
+    const [isLoading, setIsLoading] = useState(true);
+    const [isSending, setIsSending] = useState(false);
+    const [error, setError] = useState('');
+    const messagesEndRef = useRef<HTMLDivElement>(null);
     const t = translations[language];
-    
-    const loadMessages = async () => {
+
+    const loadMessages = useCallback(async () => {
         const token = localStorage.getItem('token');
-        if (!user || !token) return;
+        if (!user || !token) {
+            setIsLoading(false);
+            setError(t.failedToLoadMessages);
+            return;
+        }
         try {
             const res = await fetch(`${API_URL}/api/conversations/${session.conversationId}/messages`, { headers: { 'x-access-token': token }, cache: 'no-store' });
-            if (res.ok) setMessages(await res.json());
-        } catch(error) { console.error(error); }
-    };
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || t.failedToLoadMessages);
+            if (!Array.isArray(data)) throw new Error(t.failedToLoadMessages);
+            setMessages(data);
+            setError('');
+        } catch(error) {
+            console.error(error);
+            setError(error instanceof Error ? error.message : t.failedToLoadMessages);
+        } finally {
+            setIsLoading(false);
+        }
+    }, [session.conversationId, t.failedToLoadMessages, user]);
 
-    useEffect(() => { loadMessages(); const interval = setInterval(loadMessages, 3000); return () => clearInterval(interval); }, [session.conversationId]);
+    useEffect(() => {
+        void loadMessages();
+        const interval = setInterval(() => void loadMessages(), 5000);
+        return () => clearInterval(interval);
+    }, [loadMessages]);
+
+    useEffect(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [messages.length]);
 
     const handleSend = async () => {
         const token = localStorage.getItem('token');
         const content = newMessage.trim();
-        if (!content || !user || !token) return;
+        if (!content || !user || !token || isSending) return;
+        setIsSending(true);
+        setError('');
         try {
-             const res = await fetch(`${API_URL}/api/messages`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-access-token': token }, body: JSON.stringify({ conversationId: parseInt(session.conversationId), receiverId: parseInt(session.otherUserId), content: content }) });
-             if (res.ok) { setNewMessage(''); loadMessages(); }
-        } catch (error) { console.error(error); }
+            const res = await fetch(`${API_URL}/api/messages`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-access-token': token }, body: JSON.stringify({ conversationId: parseInt(session.conversationId), receiverId: parseInt(session.otherUserId), content }) });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || t.failedToSendMessage);
+            setNewMessage('');
+            await loadMessages();
+        } catch (error) {
+            console.error(error);
+            setError(error instanceof Error ? error.message : t.failedToSendMessage);
+        } finally {
+            setIsSending(false);
+        }
     };
 
     return (
-        <div className={`flex flex-col h-full ${!embedded ? 'fixed inset-0 z-50 bg-white dark:bg-dark-bg' : ''}`}>
-            <div className="p-4 border-b flex items-center bg-white dark:bg-dark-card">
-                 <button onClick={onBack} className="p-2 mr-2 hover:bg-gray-100 rounded-full transition-colors"><ChevronLeftIcon className="w-5 h-5 dark:text-dark-text" /></button>
-                <div className="flex items-center space-x-3"><Avatar src={session.otherUserImage} name={session.otherUserName} size="sm" />
-                    <div><h2 className="font-bold text-gray-900 dark:text-dark-text truncate">{session.otherUserName}</h2><p className="text-xs text-gray-500 truncate">{session.listingTitle}</p></div>
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 sm:pointer-events-none sm:items-end sm:justify-end sm:bg-transparent sm:p-6">
+            <section role="dialog" aria-label={`${session.otherUserName} ${t.messages}`} className="flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-2xl dark:bg-dark-bg sm:pointer-events-auto sm:h-[min(680px,calc(100dvh-3rem))] sm:w-[420px] sm:rounded-2xl sm:border sm:border-gray-200 dark:sm:border-dark-border">
+                <header className="flex shrink-0 items-center border-b bg-white p-4 dark:border-dark-border dark:bg-dark-card">
+                    <button onClick={onBack} aria-label={t.back} className="mr-2 rounded-full p-2 transition-colors hover:bg-gray-100 dark:hover:bg-dark-bg"><ChevronLeftIcon className="h-5 w-5 dark:text-dark-text" /></button>
+                    <Avatar src={session.otherUserImage} name={session.otherUserName} size="sm" />
+                    <div className="ml-3 min-w-0">
+                        <h2 className="truncate font-bold text-gray-900 dark:text-dark-text">{session.otherUserName}</h2>
+                        <p className="truncate text-xs text-gray-500">{session.listingTitle}</p>
+                    </div>
+                </header>
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+                    {isLoading ? (
+                        <div className="flex h-full items-center justify-center gap-3 text-gray-500">
+                            <RefreshCwIcon className="h-5 w-5 animate-spin" />
+                            <span>{t.loading}</span>
+                        </div>
+                    ) : messages.length === 0 && !error ? (
+                        <div className="flex h-full items-center justify-center text-center text-sm text-gray-500">{t.noMessages}</div>
+                    ) : messages.map(msg => {
+                        const isMe = String(msg.sender_id) === String(user.id);
+                        return <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}><div className={`max-w-[85%] break-words rounded-2xl px-4 py-2.5 text-sm ${isMe ? 'bg-tumbi-600 text-white' : 'bg-gray-100 text-gray-900 dark:bg-dark-card dark:text-dark-text'}`}>{msg.content}</div></div>;
+                    })}
+                    <div ref={messagesEndRef} />
                 </div>
-            </div>
-            <div className="flex-1 p-4 space-y-4 overflow-y-auto">
-                 {messages.map(msg => {
-                     const isMe = String(msg.sender_id) === String(user.id);
-                     return (<div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}><div className={`max-w-[80%] p-3 rounded-xl text-sm ${isMe ? 'bg-tumbi-600 text-white' : 'bg-gray-100 dark:bg-dark-card dark:text-dark-text'}`}>{msg.content}</div></div>);
-                 })}
-            </div>
-            <div className="p-4 border-t flex items-center space-x-2 bg-white dark:bg-dark-card">
-                <input className="flex-grow border rounded-full px-4 py-2 bg-transparent dark:text-dark-text" placeholder={t.typeMessage} value={newMessage} onChange={e => setNewMessage(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSend()} />
-                <button onClick={handleSend} disabled={!newMessage.trim()} className="p-2 bg-tumbi-600 text-white rounded-full disabled:opacity-50">{t.send}</button>
-            </div>
+                {error && <div role="alert" className="flex shrink-0 items-center justify-between gap-3 px-4 pb-2 text-sm text-red-600"><p>{error}</p><button type="button" onClick={() => void loadMessages()} className="shrink-0 font-semibold underline">{t.retry}</button></div>}
+                <form onSubmit={event => { event.preventDefault(); void handleSend(); }} className="flex shrink-0 items-end space-x-2 border-t bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] dark:border-dark-border dark:bg-dark-card sm:pb-3">
+                    <textarea rows={1} maxLength={2000} className="max-h-28 min-h-11 flex-grow resize-y rounded-2xl border px-4 py-3 text-sm leading-5 outline-none focus:border-tumbi-600 dark:border-dark-border dark:bg-dark-bg dark:text-dark-text" placeholder={t.typeMessage} value={newMessage} onChange={event => setNewMessage(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void handleSend(); } }} />
+                    <button type="submit" disabled={!newMessage.trim() || isSending} className="min-h-11 rounded-xl bg-tumbi-600 px-4 text-sm font-semibold text-white disabled:opacity-50">{isSending ? <RefreshCwIcon className="h-4 w-4 animate-spin" /> : t.send}</button>
+                </form>
+            </section>
         </div>
     );
 };

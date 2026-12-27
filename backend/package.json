@@ -11,6 +11,7 @@
     "dev": "wrangler dev --remote --ip 127.0.0.1 --port 8787"
   },
   "dependencies": {
+    "@block65/webcrypto-web-push": "^2.0.0",
     "@neondatabase/serverless": "^0.9.5",
     "bcryptjs": "^2.4.3",
     "dotenv": "^16.4.5",

@@ -4,10 +4,12 @@ import { getCategories, getSubCategories, getCities } from './constants';
 import { Listing, ViewState, User, ChatSession, CompanySummary, SponsorAd } from './types';
 import { ListingCard, CompanyCard, AddListingForm, DetailView, SavedView, MessagesView, ProfileView, AuthModal, ChatConversationView, EditProfileModal, VendorProfileView, MaintenanceView, AboutModal, RecentlyAddedSection, DesktopSidebar, AdBanner } from './components/Components';
 import AdminAdsManager from './components/AdminAdsManager';
+import AdminNewsManager from './components/AdminNewsManager';
+import { NewsArticleView, NewsListView } from './components/NewsViews';
 import ThemeToggle from './components/ThemeToggle';
 
 
-import { SearchIcon, PlusIcon, HomeIcon, UserIcon, MessageCircleIcon, SaveIcon, RefreshCwIcon, XIcon, DownloadIcon, ShareIcon, TumbiLogo, HelpCircleIcon } from './components/Icons';
+import { SearchIcon, PlusIcon, HomeIcon, UserIcon, MessageCircleIcon, SaveIcon, RefreshCwIcon, XIcon, DownloadIcon, ShareIcon, TumbiLogo, HelpCircleIcon, NewspaperIcon } from './components/Icons';
 import LanguageToggle from './components/LanguageToggle';
 import { translations, Language } from './translations';
 import { App as CapApp } from '@capacitor/app';
@@ -61,9 +63,11 @@ export default function App() {
 
   const [viewState, setViewState] = useState<ViewState>('home');
   const [selectedListingId, setSelectedListingId] = useState<string | null>(null);
+  const [selectedNewsSlug, setSelectedNewsSlug] = useState<string | null>(null);
   const [listingLoadError, setListingLoadError] = useState(false);
   const [selectedVendorId, setSelectedVendorId] = useState<string | null>(null);
   const [activeChat, setActiveChat] = useState<ChatSession | null>(null);
+  const [chatReturnView, setChatReturnView] = useState<'details' | 'messages'>('messages');
   const [editingListing, setEditingListing] = useState<Listing | undefined>(undefined);
   const [isSavingListing, setIsSavingListing] = useState(false);
   const [savedListingIds, setSavedListingIds] = useState<Set<string>>(new Set());
@@ -144,6 +148,20 @@ export default function App() {
         if (listingParam) { openListing(listingParam, false); return; }
         const sellerParam = url.searchParams.get('seller');
         if (sellerParam) { setSelectedListingId(null); openVendor(sellerParam, false); return; }
+
+        const notificationDestination = url.searchParams.get('open');
+        if (notificationDestination === 'messages') {
+          setSelectedListingId(null);
+          setSelectedVendorId(null);
+          setViewState('messages');
+          return;
+        }
+        if (notificationDestination === 'recent') {
+          setSelectedListingId(null);
+          setSelectedVendorId(null);
+          setViewState('home');
+          return;
+        }
 
         // Handle hierarchical path like /mainCategory/subCategory/slug or /listing/slug or /seller/id
         const pathSegments = url.pathname.split('/').filter(Boolean);
@@ -270,7 +288,8 @@ export default function App() {
 
   useEffect(() => {
     if (viewState === 'vendor-profile') return;
-    const listing = viewState === 'details'
+    const isShowingListing = viewState === 'details' || (viewState === 'chat-conversation' && chatReturnView === 'details');
+    const listing = isShowingListing
       ? listings.find(item => String(item.id) === selectedListingId)
       : undefined;
     if (!listing) {
@@ -320,7 +339,7 @@ export default function App() {
       image: listing.imageUrls?.[0],
       structuredData
     });
-  }, [listings, selectedListingId, viewState]);
+  }, [chatReturnView, listings, selectedListingId, viewState]);
 
   const refreshSponsorAds = useCallback(async () => {
     try {
@@ -564,10 +583,16 @@ export default function App() {
       if (showAuth) { setShowAuth(false); return; }
       if (showEditProfile) { setShowEditProfile(false); return; }
       if (showAbout) { setShowAbout(false); return; }
-      if (viewState === 'chat-conversation') setViewState('messages');
+      if (viewState === 'chat-conversation') {
+        setActiveChat(null);
+        setViewState(chatReturnView);
+      }
       else if (viewState === 'vendor-profile') closeVendor();
       else if (viewState === 'details') closeListing();
       else if (viewState === 'admin-ads') setViewState('profile');
+      else if (viewState === 'admin-news') setViewState('profile');
+      else if (viewState === 'news-article') setViewState('news');
+      else if (viewState === 'news') setViewState('home');
       else if (viewState !== 'home') setViewState('home');
       else {
         const now = Date.now();
@@ -576,7 +601,7 @@ export default function App() {
       }
     });
     return () => { backButtonHandler.then(h => h.remove()); };
-  }, [viewState, showAuth, showEditProfile, showAbout]);
+  }, [viewState, chatReturnView, showAuth, showEditProfile, showAbout]);
 
   const toggleLanguage = () => {
     setLanguage(prev => {
@@ -696,8 +721,8 @@ export default function App() {
         {showAuth && <AuthModal onClose={() => setShowAuth(false)} onAuthSuccess={handleAuthSuccess} language={language} />}
         {showEditProfile && user && <EditProfileModal user={user} onClose={() => setShowEditProfile(false)} onSave={handleSaveProfile} language={language} />}
         {showAbout && <AboutModal onClose={() => setShowAbout(false)} language={language} />}
-        {viewState === 'chat-conversation' && activeChat && user && <ChatConversationView session={activeChat} user={user} onBack={() => setViewState('messages')} language={language} />}
-        {viewState === 'details' && selectedListingId && (
+        {viewState === 'chat-conversation' && activeChat && user && <ChatConversationView session={activeChat} user={user} onBack={() => { setActiveChat(null); setViewState(chatReturnView); }} language={language} />}
+        {(viewState === 'details' || (viewState === 'chat-conversation' && chatReturnView === 'details')) && selectedListingId && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-md animate-in fade-in duration-200">
                 <div className="bg-white dark:bg-dark-card rounded-3xl overflow-hidden shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto relative animate-in zoom-in-95 duration-200 border border-gray-100 dark:border-dark-border">
                     <button onClick={closeListing} className="absolute top-4 right-4 z-20 p-2.5 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors">
@@ -754,7 +779,7 @@ export default function App() {
                                          lastMessage: '',
                                          lastMessageDate: new Date()
                                      });
-                                     setSelectedListingId(null);
+                                     setChatReturnView('details');
                                      setViewState('chat-conversation');
                                  } catch (err: any) {
                                      console.error("Chat trigger error:", err);
@@ -875,6 +900,15 @@ export default function App() {
                     />
 
                     <div className="flex-1 min-w-0 min-h-[500px]">
+                        <div className="mb-4 flex justify-end">
+                            <button
+                                onClick={() => setViewState('news')}
+                                className="inline-flex items-center gap-2 rounded-xl border border-tumbi-200 bg-white px-4 py-2.5 text-sm font-bold text-tumbi-700 shadow-sm transition hover:bg-tumbi-50 dark:border-tumbi-900/50 dark:bg-dark-card dark:text-tumbi-400 dark:hover:bg-dark-bg"
+                            >
+                                <NewspaperIcon className="h-5 w-5" />
+                                {t.constructionNews}
+                            </button>
+                        </div>
                         {!isFilterActive && recentListings.length > 0 && (
                             <RecentlyAddedSection
                                 listings={recentListings}
@@ -993,14 +1027,37 @@ export default function App() {
                 </div>
             )}
             {viewState === 'saved' && user && <SavedView listings={listings} savedIds={savedListingIds} onOpen={openListing} onToggleSave={toggleSave} language={language} />}
-            {viewState === 'messages' && user && <MessagesView user={user} onOpenChat={(session) => { setActiveChat(session); setViewState('chat-conversation'); }} onUnreadCountChange={setTotalUnreadMessages} language={language} />}
-            {viewState === 'profile' && user && <ProfileView user={user} listings={listings} onLogout={handleLogout} onOpenListing={openListing} onEditListing={(l) => { setEditingListing(l); setViewState('edit'); }} onDeleteListing={(id) => { fetch(`${API_URL}/api/listings/${id}`, { method: 'DELETE', headers: { 'x-access-token': localStorage.getItem('token') || '' }}).then(() => handleRefresh())}} onEditProfile={() => setShowEditProfile(true)} onSaveProfile={handleSaveProfile} onOpenAbout={() => setShowAbout(true)} onManageAds={() => setViewState('admin-ads')} language={language} />}
+            {viewState === 'news' && (
+                <NewsListView
+                    apiUrl={API_URL}
+                    language={language}
+                    onBack={() => setViewState('home')}
+                    onOpenArticle={(slug) => { setSelectedNewsSlug(slug); setViewState('news-article'); }}
+                />
+            )}
+            {viewState === 'news-article' && selectedNewsSlug && (
+                <NewsArticleView
+                    apiUrl={API_URL}
+                    language={language}
+                    slug={selectedNewsSlug}
+                    onBack={() => setViewState('news')}
+                />
+            )}
+            {(viewState === 'messages' || (viewState === 'chat-conversation' && chatReturnView === 'messages')) && user && <MessagesView user={user} onOpenChat={(session) => { setTotalUnreadMessages(count => Math.max(0, count - (session.unreadCount || 0))); setActiveChat(session); setChatReturnView('messages'); setViewState('chat-conversation'); }} onUnreadCountChange={setTotalUnreadMessages} language={language} />}
+            {viewState === 'profile' && user && <ProfileView user={user} listings={listings} onLogout={handleLogout} onOpenListing={openListing} onEditListing={(l) => { setEditingListing(l); setViewState('edit'); }} onDeleteListing={(id) => { fetch(`${API_URL}/api/listings/${id}`, { method: 'DELETE', headers: { 'x-access-token': localStorage.getItem('token') || '' }}).then(() => handleRefresh())}} onEditProfile={() => setShowEditProfile(true)} onSaveProfile={handleSaveProfile} onOpenAbout={() => setShowAbout(true)} onManageAds={() => setViewState('admin-ads')} onManageNews={() => setViewState('admin-news')} language={language} />}
             {viewState === 'admin-ads' && user?.isAdmin && (
                 <AdminAdsManager
                     apiUrl={API_URL}
                     language={language}
                     onBack={() => setViewState('profile')}
                     onAdsChanged={refreshSponsorAds}
+                />
+            )}
+            {viewState === 'admin-news' && user?.isAdmin && (
+                <AdminNewsManager
+                    apiUrl={API_URL}
+                    language={language}
+                    onBack={() => setViewState('profile')}
                 />
             )}
         </main>
@@ -1010,7 +1067,7 @@ export default function App() {
                 <button onClick={resetAllFilters} className={`flex flex-col items-center justify-center w-full h-full ${viewState === 'home' ? 'text-tumbi-600 dark:text-tumbi-400' : 'text-gray-400 dark:text-dark-subtext'}`}><HomeIcon className="w-6 h-6" /></button>
                 <button onClick={() => checkAuthAndGo('saved')} className={`flex flex-col items-center justify-center w-full h-full ${viewState === 'saved' ? 'text-tumbi-600 dark:text-tumbi-400' : 'text-gray-400 dark:text-dark-subtext'}`}><SaveIcon className="w-6 h-6" filled={viewState === 'saved'} /></button>
                 <div className="relative -top-6"><button onClick={() => { setEditingListing(undefined); checkAuthAndGo('sell'); }} className="w-14 h-14 bg-tumbi-500 hover:bg-tumbi-600 rounded-full flex items-center justify-center text-white shadow-lg border-4 border-white dark:border-dark-bg transition-transform hover:scale-105 active:scale-95"><PlusIcon className="w-7 h-7" /></button></div>
-                <button onClick={() => checkAuthAndGo('messages')} className={`flex flex-col items-center justify-center w-full h-full relative ${viewState === 'messages' ? 'text-tumbi-600 dark:text-tumbi-400' : 'text-gray-400 dark:text-dark-subtext'}`}><MessageCircleIcon className="w-6 h-6" />{totalUnreadMessages > 0 && <div className="absolute top-3 right-1/2 translate-x-4 w-2 h-2 bg-red-500 rounded-full border border-white dark:border-dark-card"></div>}</button>
+                <button onClick={() => checkAuthAndGo('messages')} className={`flex flex-col items-center justify-center w-full h-full relative ${viewState === 'messages' || (viewState === 'chat-conversation' && chatReturnView === 'messages') ? 'text-tumbi-600 dark:text-tumbi-400' : 'text-gray-400 dark:text-dark-subtext'}`}><MessageCircleIcon className="w-6 h-6" />{totalUnreadMessages > 0 && <div className="absolute top-3 right-1/2 translate-x-4 w-2 h-2 bg-red-500 rounded-full border border-white dark:border-dark-card"></div>}</button>
                 <button onClick={() => checkAuthAndGo('profile')} className={`flex flex-col items-center justify-center w-full h-full ${viewState === 'profile' ? 'text-tumbi-600 dark:text-tumbi-400' : 'text-gray-400 dark:text-dark-subtext'}`}><UserIcon className="w-6 h-6" /></button>
             </div>
         </nav>

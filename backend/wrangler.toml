@@ -7,11 +7,17 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 R2_PUBLIC_URL = "https://pub-f4faac6ec4e94df08e2c56afbf983bf1.r2.dev"
 ADMIN_PHONE = "+251912886217"
+VAPID_SUBJECT = "https://www.tumbi.com.et/"
+
+[triggers]
+crons = ["0 6 * * *"]
 
 # Note: The following variables are managed as secrets in Cloudflare:
 # - DATABASE_URL
 # - JWT_SECRET
 # - TELEGRAM_BOT_TOKEN
+# - VAPID_PUBLIC_KEY
+# - VAPID_PRIVATE_KEY
 
 # Bind your R2 bucket
 [[r2_buckets]]

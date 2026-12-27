@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tumbi-cache-v6';
+const CACHE_NAME = 'tumbi-cache-v7';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -64,4 +64,40 @@ self.addEventListener('fetch', (event) => {
         });
       })
   );
+});
+
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (error) {
+    console.error('Could not read push notification payload:', error);
+  }
+
+  event.waitUntil(self.registration.showNotification(data.title || 'Tumbi', {
+    body: data.body || 'You have a new notification.',
+    icon: 'https://pub-f4faac6ec4e94df08e2c56afbf983bf1.r2.dev/icon-192.png',
+    badge: 'https://pub-f4faac6ec4e94df08e2c56afbf983bf1.r2.dev/icon-192.png',
+    tag: data.tag || 'tumbi-notification',
+    data: { url: data.url || '/' }
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const requestedUrl = new URL(event.notification.data?.url || '/', self.location.origin);
+  const targetUrl = requestedUrl.origin === self.location.origin
+    ? requestedUrl.href
+    : self.location.origin;
+
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const appWindow = windows.find((client) => new URL(client.url).origin === self.location.origin);
+    if (appWindow) {
+      const navigatedWindow = await appWindow.navigate(targetUrl);
+      await (navigatedWindow || appWindow).focus();
+      return;
+    }
+    await self.clients.openWindow(targetUrl);
+  })());
 });

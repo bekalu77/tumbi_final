@@ -66,6 +66,27 @@ Your site will now be live and fully functional.
 
 Before deploying the backend, run `backend/database/migrations/20261227_sponsor_ads.sql` once against the Neon database. It creates the sponsor-ad table and seeds the current Tumbi address announcement. Admins can then open **Profile → Manage sponsor ads** to create, edit, activate, deactivate, and delete ads. Uploaded images are stored in the Cloudflare R2 `ads/` prefix.
 
+### Construction News
+
+Run `backend/database/migrations/20261227_construction_news.sql` once against Neon before deploying the backend. The home page links to a date-sorted Construction News feed with automatic pagination and article pages. Admins can open **Profile → Manage construction news** to upload Markdown (`.md`) articles; files are stored in the Cloudflare R2 `news/` prefix and become visible in the feed after upload. The upload limit is 1 MB.
+
+Use `content/news/construction-materials-planning.md` as the sample format. Its front matter requires `title`, `date` (`YYYY-MM-DD`), and `summary`; `author` is optional. Markdown is rendered without enabling raw HTML. If the news API is unavailable or the database has no published articles, the feed shows this bundled sample locally with a notice; it is not an R2 upload. The admin page includes an action to publish it to R2.
+
+### PWA push notifications
+
+Run `backend/database/migrations/20261227_push_notifications.sql` once against Neon, then configure Web Push credentials in Cloudflare. Generate one VAPID key pair with `npx web-push generate-vapid-keys --json`; keep the private key secret and reuse the same pair across deployments so existing subscriptions continue working.
+
+From the repository root, add the generated keys as Worker secrets (Wrangler will prompt for each value):
+
+```bash
+npx wrangler secret put VAPID_PUBLIC_KEY --config backend/wrangler.toml
+npx wrangler secret put VAPID_PRIVATE_KEY --config backend/wrangler.toml
+```
+
+`VAPID_SUBJECT` is set to the Tumbi site URL in `backend/wrangler.toml`. Deploy the backend after the migration and secrets are in place. The configured Worker cron sends listing reminders daily at 06:00 UTC (9:00 AM Ethiopia time).
+
+Users can opt in to message alerts and daily recent-listing reminders separately under **Profile → Push notification settings**. The browser will request notification permission only after a user enables an alert. Push requires HTTPS, a supported browser, and permission; iOS support requires an installed PWA on iOS 16.4 or later.
+
 ### Search engine indexing
 
 The site publishes a dynamic sitemap at `https://www.tumbi.com.et/sitemap.xml`, including active listing and seller pages, and references it from `robots.txt`. After deploying both the frontend and backend, submit that sitemap URL in Google Search Console and Bing Webmaster Tools. Listing and seller pages expose crawlable page content and structured data; indexing and ranking remain controlled by each search engine.

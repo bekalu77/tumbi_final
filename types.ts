@@ -49,6 +49,16 @@ export interface SponsorAd {
   isActive: boolean;
 }
 
+export interface NewsArticle {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  author: string;
+  publishedAt: string;
+  content?: string;
+}
+
 export interface CompanySummary {
   id: string;
   name: string;
@@ -90,4 +100,4 @@ export interface ChatSession {
   unreadCount?: number;
 }
 
-export type ViewState = 'home' | 'sell' | 'edit' | 'details' | 'saved' | 'messages' | 'chat-conversation' | 'profile' | 'admin-ads' | 'register' | 'vendor-profile';
+export type ViewState = 'home' | 'sell' | 'edit' | 'details' | 'saved' | 'messages' | 'chat-conversation' | 'profile' | 'admin-ads' | 'admin-news' | 'news' | 'news-article' | 'register' | 'vendor-profile';
