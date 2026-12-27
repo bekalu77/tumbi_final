@@ -191,17 +191,21 @@ export default function App() {
     setViewState('details');
     let targetId = idOrSlug;
 
-    // Extract numeric ID directly if slug ends with -120 or is numeric 120
+    // Extract numeric ID directly if slug ends with -127 or is numeric 127
     const idMatch = idOrSlug.match(/-(\d+)$/) || idOrSlug.match(/^(\d+)$/);
     if (idMatch) {
         targetId = idMatch[1];
-        setSelectedListingId(targetId);
+    }
+
+    setSelectedListingId(targetId);
+
+    // Try finding in local listings
+    const localMatch = listings.find(l => String(l.id) === String(targetId) || l.shareSlug === idOrSlug);
+    if (localMatch) {
+        setSelectedListingId(String(localMatch.id));
     } else {
-        const localMatch = listings.find(l => l.shareSlug === idOrSlug || String(l.id) === String(idOrSlug));
-        if (localMatch) {
-            setSelectedListingId(String(localMatch.id));
-            targetId = String(localMatch.id);
-        } else {
+        // Resolve slug to ID via backend share endpoint if targetId is still non-numeric
+        if (isNaN(Number(targetId))) {
             try {
                 const res = await fetch(`${API_URL}/api/share/${encodeURIComponent(idOrSlug)}`);
                 if (res.ok) {
@@ -226,18 +230,20 @@ export default function App() {
     }
 
     // Always fetch latest data for targetId to ensure listing displays even if not in feed
-    try {
-        const response = await fetch(`${API_URL}/api/listings/${targetId}`, { cache: 'no-store' });
-        if (response.ok) {
-            const data = await response.json();
-            setSelectedListingId(String(data.id));
-            setListings(prev => {
-                const exists = prev.find(l => String(l.id) === String(data.id));
-                if (exists) return prev.map(l => String(l.id) === String(data.id) ? { ...l, ...data } : l);
-                return [data, ...prev];
-            });
-        }
-    } catch (err) { console.error("Failed to fetch listing detail:", err); }
+    if (targetId && !isNaN(Number(targetId))) {
+        try {
+            const response = await fetch(`${API_URL}/api/listings/${targetId}`, { cache: 'no-store' });
+            if (response.ok) {
+                const data = await response.json();
+                setSelectedListingId(String(data.id));
+                setListings(prev => {
+                    const exists = prev.find(l => String(l.id) === String(data.id));
+                    if (exists) return prev.map(l => String(l.id) === String(data.id) ? { ...l, ...data } : l);
+                    return [data, ...prev];
+                });
+            }
+        } catch (err) { console.error("Failed to fetch listing detail:", err); }
+    }
   };
 
   const closeListing = () => {
