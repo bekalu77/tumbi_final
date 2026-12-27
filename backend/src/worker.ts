@@ -348,67 +348,6 @@ ${items}
     });
 });
 
-app.get('/:mainCategory/:subCategory/:slug', async (c) => {
-    const mainCategory = c.req.param('mainCategory');
-    const subCategory = c.req.param('subCategory');
-    const slug = c.req.param('slug');
-    const listingId = /^\d+$/.test(slug) ? Number(slug) : -1;
-    const sql = neon(c.env.DATABASE_URL);
-    const rows = await sql`
-        SELECT l.*, u.name AS "sellerName", u.company_name AS "sellerCompanyName", u.is_verified AS "isVerified"
-        FROM listings l
-        LEFT JOIN users u ON l.user_id = u.id
-        WHERE l.status = 'active' AND (l.share_slug = ${slug} OR l.id = ${listingId})
-        LIMIT 1
-    `;
-    if (!rows.length) {
-        return c.html(seoPage('Listing not found | Tumbi', 'This listing is no longer available.', `${SITE_ORIGIN}/${encodeURIComponent(mainCategory)}/${encodeURIComponent(subCategory)}/${encodeURIComponent(slug)}`, `<h1>Listing not found</h1><p>This listing may have been removed or is no longer active.</p><a class="button" href="${SITE_ORIGIN}/">Browse Tumbi</a>`, undefined, undefined, 'noindex,follow'), 404, {
-            'Cache-Control': 'no-store'
-        });
-    }
-
-    const listing = rows[0];
-    const canonicalUrl = generateShareUrl(listing);
-    const appUrl = canonicalUrl;
-    const sellerName = listing.sellerCompanyName || listing.sellerName || 'Tumbi seller';
-    const isService = String(listing.main_category || '').toLowerCase().includes('service');
-    const description = String(listing.description || `${listing.title} available in ${listing.location || 'Ethiopia'}.`);
-    const images = String(listing.image_url || '').split(',').map((url: string) => url.trim()).filter(Boolean);
-    const price = Number(listing.price);
-    const imageHtml = images[0] ? `<img src="${escapeHtml(images[0])}" alt="${escapeHtml(listing.title)}">` : '';
-    const category = [listing.main_category, listing.sub_category].filter(Boolean).map(escapeHtml).join(' / ');
-    const body = `<article class="card"><h1>${escapeHtml(listing.title)}</h1><div class="hero">${imageHtml}<div>
-<p><strong>${Number.isFinite(price) && price > 0 ? `${escapeHtml(price.toLocaleString('en-ET'))} ETB${listing.unit ? ` / ${escapeHtml(listing.unit)}` : ''}` : 'Contact seller for price'}</strong></p>
-<p>${escapeHtml(listing.location || 'Ethiopia')}</p><p>Seller: ${listing.user_id ? `<a href="${SITE_ORIGIN}/seller/${encodeURIComponent(String(listing.user_id))}">${escapeHtml(sellerName)}</a>` : escapeHtml(sellerName)}${listing.isVerified ? ' · Verified seller' : ''}</p>
-<p class="muted">${category}</p><a class="button" href="${appUrl}">View listing and contact seller on Tumbi</a></div></div>
-<h2>About this ${isService ? 'service' : 'listing'}</h2><p>${escapeHtml(description)}</p></article>
-<p><a href="${SITE_ORIGIN}/">Browse construction materials, services, tools, equipment and rentals on Tumbi.</a></p>`;
-    const structuredData = {
-        '@context': 'https://schema.org',
-        '@type': isService ? 'Service' : 'Product',
-        name: listing.title,
-        description,
-        category: listing.sub_category || listing.main_category || undefined,
-        image: images,
-        url: canonicalUrl,
-        ...(isService ? {
-            provider: { '@type': listing.sellerCompanyName ? 'Organization' : 'Person', name: sellerName }
-        } : Number.isFinite(price) && price > 0 ? {
-            offers: {
-                '@type': 'Offer',
-                price,
-                priceCurrency: 'ETB',
-                availability: 'https://schema.org/InStock',
-                url: canonicalUrl,
-                seller: { '@type': listing.sellerCompanyName ? 'Organization' : 'Person', name: sellerName }
-            }
-        } : {})
-    };
-    return c.html(seoPage(`${listing.title} | Tumbi`, description, canonicalUrl, body, images[0], structuredData), 200, {
-        'Cache-Control': 'public, max-age=300, s-maxage=300'
-    });
-});
-
 app.get('/listing/:slug', async (c) => {
     const slug = c.req.param('slug');
     const listingId = /^\d+$/.test(slug) ? Number(slug) : -1;
@@ -679,12 +618,15 @@ app.get('/api/listings/:id', async (c) => {
         ...r, 
         id: String(r.id), 
         price: parseFloat(r.price), 
-        imageUrls: r.image_url ? String(r.image_url).split(',') : [], 
+        mainCategory: r.main_category,
+        subCategory: r.sub_category,
+        imageUrls: r.image_url ? String(r.image_url).split(',') : [],
         sellerId: String(r.user_id),
         sellerImage: r.sellerImage,
         sellerCompanyName: r.sellerCompanyName,
         isVerified: r.isVerified,
-        contact_phone: r.contact_phone
+        contact_phone: r.contact_phone,
+        shareSlug: r.share_slug
     });
 });
 
@@ -1064,6 +1006,67 @@ app.post('/api/admin/post-all-listings', async (c) => {
     }
     
     return c.json({ message: 'Posting all listings to Telegram in background' });
+});
+
+app.get('/:mainCategory/:subCategory/:slug', async (c) => {
+    const mainCategory = c.req.param('mainCategory');
+    const subCategory = c.req.param('subCategory');
+    const slug = c.req.param('slug');
+    const listingId = /^\d+$/.test(slug) ? Number(slug) : -1;
+    const sql = neon(c.env.DATABASE_URL);
+    const rows = await sql`
+        SELECT l.*, u.name AS "sellerName", u.company_name AS "sellerCompanyName", u.is_verified AS "isVerified"
+        FROM listings l
+        LEFT JOIN users u ON l.user_id = u.id
+        WHERE l.status = 'active' AND (l.share_slug = ${slug} OR l.id = ${listingId})
+        LIMIT 1
+    `;
+    if (!rows.length) {
+        return c.html(seoPage('Listing not found | Tumbi', 'This listing is no longer available.', `${SITE_ORIGIN}/${encodeURIComponent(mainCategory)}/${encodeURIComponent(subCategory)}/${encodeURIComponent(slug)}`, `<h1>Listing not found</h1><p>This listing may have been removed or is no longer active.</p><a class="button" href="${SITE_ORIGIN}/">Browse Tumbi</a>`, undefined, undefined, 'noindex,follow'), 404, {
+            'Cache-Control': 'no-store'
+        });
+    }
+
+    const listing = rows[0];
+    const canonicalUrl = generateShareUrl(listing);
+    const appUrl = canonicalUrl;
+    const sellerName = listing.sellerCompanyName || listing.sellerName || 'Tumbi seller';
+    const isService = String(listing.main_category || '').toLowerCase().includes('service');
+    const description = String(listing.description || `${listing.title} available in ${listing.location || 'Ethiopia'}.`);
+    const images = String(listing.image_url || '').split(',').map((url: string) => url.trim()).filter(Boolean);
+    const price = Number(listing.price);
+    const imageHtml = images[0] ? `<img src="${escapeHtml(images[0])}" alt="${escapeHtml(listing.title)}">` : '';
+    const category = [listing.main_category, listing.sub_category].filter(Boolean).map(escapeHtml).join(' / ');
+    const body = `<article class="card"><h1>${escapeHtml(listing.title)}</h1><div class="hero">${imageHtml}<div>
+<p><strong>${Number.isFinite(price) && price > 0 ? `${escapeHtml(price.toLocaleString('en-ET'))} ETB${listing.unit ? ` / ${escapeHtml(listing.unit)}` : ''}` : 'Contact seller for price'}</strong></p>
+<p>${escapeHtml(listing.location || 'Ethiopia')}</p><p>Seller: ${listing.user_id ? `<a href="${SITE_ORIGIN}/seller/${encodeURIComponent(String(listing.user_id))}">${escapeHtml(sellerName)}</a>` : escapeHtml(sellerName)}${listing.isVerified ? ' · Verified seller' : ''}</p>
+<p class="muted">${category}</p><a class="button" href="${appUrl}">View listing and contact seller on Tumbi</a></div></div>
+<h2>About this ${isService ? 'service' : 'listing'}</h2><p>${escapeHtml(description)}</p></article>
+<p><a href="${SITE_ORIGIN}/">Browse construction materials, services, tools, equipment and rentals on Tumbi.</a></p>`;
+    const structuredData = {
+        '@context': 'https://schema.org',
+        '@type': isService ? 'Service' : 'Product',
+        name: listing.title,
+        description,
+        category: listing.sub_category || listing.main_category || undefined,
+        image: images,
+        url: canonicalUrl,
+        ...(isService ? {
+            provider: { '@type': listing.sellerCompanyName ? 'Organization' : 'Person', name: sellerName }
+        } : Number.isFinite(price) && price > 0 ? {
+            offers: {
+                '@type': 'Offer',
+                price,
+                priceCurrency: 'ETB',
+                availability: 'https://schema.org/InStock',
+                url: canonicalUrl,
+                seller: { '@type': listing.sellerCompanyName ? 'Organization' : 'Person', name: sellerName }
+            }
+        } : {})
+    };
+    return c.html(seoPage(`${listing.title} | Tumbi`, description, canonicalUrl, body, images[0], structuredData), 200, {
+        'Cache-Control': 'public, max-age=300, s-maxage=300'
+    });
 });
 
 export default app;

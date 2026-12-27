@@ -60,6 +60,7 @@ export default function App() {
 
   const [viewState, setViewState] = useState<ViewState>('home');
   const [selectedListingId, setSelectedListingId] = useState<string | null>(null);
+  const [listingLoadError, setListingLoadError] = useState(false);
   const [selectedVendorId, setSelectedVendorId] = useState<string | null>(null);
   const [activeChat, setActiveChat] = useState<ChatSession | null>(null);
   const [editingListing, setEditingListing] = useState<Listing | undefined>(undefined);
@@ -189,6 +190,7 @@ export default function App() {
   const openListing = async (idOrSlug: string, pushState = true) => { 
     setSelectedVendorId(null);
     setViewState('details');
+    setListingLoadError(false);
     let targetId = idOrSlug;
 
     // Extract numeric ID directly if slug ends with -127 or is numeric 127
@@ -203,6 +205,7 @@ export default function App() {
     const localMatch = listings.find(l => String(l.id) === String(targetId) || l.shareSlug === idOrSlug);
     if (localMatch) {
         setSelectedListingId(String(localMatch.id));
+        targetId = String(localMatch.id);
     } else {
         // Resolve slug to ID via backend share endpoint if targetId is still non-numeric
         if (isNaN(Number(targetId))) {
@@ -210,8 +213,10 @@ export default function App() {
                 const res = await fetch(`${API_URL}/api/share/${encodeURIComponent(idOrSlug)}`);
                 if (res.ok) {
                     const data = await res.json();
-                    targetId = String(data.id);
-                    setSelectedListingId(targetId);
+                    if (data.id) {
+                        targetId = String(data.id);
+                        setSelectedListingId(targetId);
+                    }
                 }
             } catch (e) {
                 console.error("Slug resolution failed", e);
@@ -233,30 +238,36 @@ export default function App() {
     if (targetId && !isNaN(Number(targetId))) {
         try {
             const response = await fetch(`${API_URL}/api/listings/${targetId}`, { cache: 'no-store' });
-            if (response.ok) {
-                const data = await response.json();
-                const formatted = {
-                    ...data,
-                    id: String(data.id),
-                    mainCategory: data.mainCategory || data.main_category || '',
-                    subCategory: data.subCategory || data.sub_category || '',
-                    sellerId: data.sellerId || String(data.user_id || ''),
-                    shareSlug: data.shareSlug || data.share_slug || ''
-                };
-                setSelectedListingId(String(formatted.id));
-                setListings(prev => {
-                    const exists = prev.find(l => String(l.id) === String(formatted.id));
-                    if (exists) return prev.map(l => String(l.id) === String(formatted.id) ? { ...l, ...formatted } : l);
-                    return [formatted, ...prev];
-                });
-            }
-        } catch (err) { console.error("Failed to fetch listing detail:", err); }
+            if (!response.ok) throw new Error(`Listing request failed with status ${response.status}`);
+            const data = await response.json();
+            if (!data.id) throw new Error('Listing response did not include an ID');
+            const formatted: Listing = {
+                ...data,
+                id: String(data.id),
+                mainCategory: data.mainCategory || data.main_category || '',
+                subCategory: data.subCategory || data.sub_category || '',
+                sellerId: data.sellerId || String(data.user_id || ''),
+                shareSlug: data.shareSlug || data.share_slug || ''
+            };
+            setSelectedListingId(String(formatted.id));
+            setListings(prev => {
+                const exists = prev.find(l => String(l.id) === String(formatted.id));
+                if (exists) return prev.map(l => String(l.id) === String(formatted.id) ? { ...l, ...formatted } : l);
+                return [formatted, ...prev];
+            });
+        } catch (err) {
+            console.error("Failed to fetch listing detail:", err);
+            setListingLoadError(true);
+        }
+    } else {
+        setListingLoadError(true);
     }
   };
 
   const closeListing = () => {
     setViewState('home');
     setSelectedListingId(null);
+    setListingLoadError(false);
     const cleanUrl = `${window.location.origin}/`;
     window.history.pushState({}, '', cleanUrl);
   };
@@ -835,10 +846,17 @@ export default function App() {
                             onOpenVendor={(id) => openVendor(id)}
                             language={language}
                         />
+                    ) : listingLoadError ? (
+                        <div className="flex flex-col items-center justify-center p-12 text-center">
+                            <p className="text-sm font-bold text-gray-700 dark:text-dark-text mb-4">{t.listingLoadError}</p>
+                            <button onClick={closeListing} className="px-4 py-2 rounded-lg bg-tumbi-600 text-white text-sm font-semibold hover:bg-tumbi-700">
+                                {t.back}
+                            </button>
+                        </div>
                     ) : (
                         <div className="flex flex-col items-center justify-center p-12 text-center">
                             <RefreshCwIcon className="w-8 h-8 text-tumbi-600 animate-spin mb-4" />
-                            <p className="text-sm font-bold text-gray-700 dark:text-dark-text">{t.findingDeals || 'Loading product...'}</p>
+                            <p className="text-sm font-bold text-gray-700 dark:text-dark-text">{t.loadingListing}</p>
                         </div>
                     )}
                 </div>

@@ -7,6 +7,6 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
   },
-  // Fix for some Android WebViews requiring relative paths
-  base: './' 
+  // Product routes are nested, so assets must resolve from the site root.
+  base: '/'
 });
