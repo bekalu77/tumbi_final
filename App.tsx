@@ -235,11 +235,19 @@ export default function App() {
             const response = await fetch(`${API_URL}/api/listings/${targetId}`, { cache: 'no-store' });
             if (response.ok) {
                 const data = await response.json();
-                setSelectedListingId(String(data.id));
+                const formatted = {
+                    ...data,
+                    id: String(data.id),
+                    mainCategory: data.mainCategory || data.main_category || '',
+                    subCategory: data.subCategory || data.sub_category || '',
+                    sellerId: data.sellerId || String(data.user_id || ''),
+                    shareSlug: data.shareSlug || data.share_slug || ''
+                };
+                setSelectedListingId(String(formatted.id));
                 setListings(prev => {
-                    const exists = prev.find(l => String(l.id) === String(data.id));
-                    if (exists) return prev.map(l => String(l.id) === String(data.id) ? { ...l, ...data } : l);
-                    return [data, ...prev];
+                    const exists = prev.find(l => String(l.id) === String(formatted.id));
+                    if (exists) return prev.map(l => String(l.id) === String(formatted.id) ? { ...l, ...formatted } : l);
+                    return [formatted, ...prev];
                 });
             }
         } catch (err) { console.error("Failed to fetch listing detail:", err); }
