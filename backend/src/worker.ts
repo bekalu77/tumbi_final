@@ -26,6 +26,71 @@ function generateShareUrl(listing: any): string {
     return `${SITE_ORIGIN}/${encodeURIComponent(mainCat)}/${encodeURIComponent(subCat)}/${encodeURIComponent(slug)}`;
 }
 
+type SponsorAdFields = {
+    title: string;
+    description: string;
+    sponsorUrl: string;
+    isActive: boolean;
+};
+
+function parseSponsorAdFields(formData: FormData): { ok: true; fields: SponsorAdFields } | { ok: false; message: string } {
+    const title = String(formData.get('title') || '').trim();
+    const description = String(formData.get('description') || '').trim();
+    const sponsorUrl = String(formData.get('sponsorUrl') || '').trim();
+    const activeValue = formData.get('isActive');
+
+    if (!title || title.length > 160) return { ok: false, message: 'Ad title is required and must be 160 characters or fewer.' };
+    if (description.length > 1000) return { ok: false, message: 'Ad description must be 1000 characters or fewer.' };
+    try {
+        const destination = new URL(sponsorUrl);
+        if (destination.protocol !== 'https:' && destination.protocol !== 'http:') {
+            return { ok: false, message: 'Destination URL must use HTTP or HTTPS.' };
+        }
+    } catch {
+        return { ok: false, message: 'Enter a valid destination URL.' };
+    }
+    if (activeValue !== 'true' && activeValue !== 'false') return { ok: false, message: 'Ad status is required.' };
+
+    return { ok: true, fields: { title, description, sponsorUrl, isActive: activeValue === 'true' } };
+}
+
+function serializeSponsorAd(row: any, includeImageKey = false) {
+    return {
+        id: String(row.id),
+        title: row.title,
+        description: row.description,
+        imageUrl: row.image_url,
+        sponsorUrl: row.sponsor_url,
+        isActive: row.is_active,
+        ...(includeImageKey && row.image_key ? { imageKey: row.image_key } : {})
+    };
+}
+
+const AD_IMAGE_EXTENSIONS: Record<string, string> = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp'
+};
+const MAX_AD_IMAGE_SIZE = 8 * 1024 * 1024;
+
+function validateSponsorAdImage(image: File): string | null {
+    if (!AD_IMAGE_EXTENSIONS[image.type]) return 'Upload a JPEG, PNG, or WebP image.';
+    if (image.size === 0 || image.size > MAX_AD_IMAGE_SIZE) return 'Image must be between 1 byte and 8 MB.';
+    return null;
+}
+
+async function uploadSponsorAdImage(image: File, env: Bindings) {
+    const imageKey = `ads/${crypto.randomUUID()}.${AD_IMAGE_EXTENSIONS[image.type]}`;
+    await env.R2_BUCKET.put(imageKey, await image.arrayBuffer(), {
+        httpMetadata: {
+            contentType: image.type,
+            cacheControl: 'public, max-age=31536000, immutable'
+        }
+    });
+    const publicUrl = env.R2_PUBLIC_URL.replace(/\/+$/, '');
+    return { imageKey, imageUrl: `${publicUrl}/${imageKey}` };
+}
+
 
 const app = new Hono<{ Bindings: Bindings; Variables: Variables }>();
 
@@ -218,6 +283,7 @@ app.use('/api/*', async (c, next) => {
     const isPublic = 
         (path === '/api/register' && method === 'POST') ||
         (path === '/api/login' && method === 'POST') ||
+        (path === '/api/ads' && method === 'GET') ||
         (path === '/api/listings' && method === 'GET') ||
         (path.match(/^\/api\/listings\/\d+$/) && method === 'GET') ||
         (path.match(/^\/api\/share\/[a-z0-9-]+$/) && method === 'GET') || 
@@ -637,6 +703,147 @@ app.get('/api/share/:slug', async (c) => {
     const rows = await sql`SELECT id FROM listings WHERE share_slug = ${slug} OR id = ${listingId} LIMIT 1`;
     if (!rows.length) return c.json({ message: 'Not found' }, 404);
     return c.json({ id: String(rows[0].id) });
+});
+
+app.get('/api/ads', async (c) => {
+    const sql = neon(c.env.DATABASE_URL);
+    const rows = await sql`
+        SELECT id, title, description, image_url, sponsor_url, is_active
+        FROM sponsor_ads
+        WHERE is_active = TRUE
+        ORDER BY created_at DESC, id DESC
+    `;
+    c.header('Cache-Control', 'no-store');
+    return c.json(rows.map(row => serializeSponsorAd(row)));
+});
+
+app.get('/api/admin/ads', async (c) => {
+    if (!c.get('user')?.isAdmin) return c.json({ message: 'Not authorized' }, 403);
+    const sql = neon(c.env.DATABASE_URL);
+    const rows = await sql`
+        SELECT id, title, description, image_url, image_key, sponsor_url, is_active
+        FROM sponsor_ads
+        ORDER BY created_at DESC, id DESC
+    `;
+    c.header('Cache-Control', 'no-store');
+    return c.json(rows.map(row => serializeSponsorAd(row, true)));
+});
+
+app.post('/api/admin/ads', async (c) => {
+    if (!c.get('user')?.isAdmin) return c.json({ message: 'Not authorized' }, 403);
+
+    const formData = await c.req.formData();
+    const parsedFields = parseSponsorAdFields(formData);
+    if (!parsedFields.ok) return c.json({ message: parsedFields.message }, 400);
+
+    const imageValue = formData.get('image');
+    if (!imageValue || typeof imageValue === 'string') return c.json({ message: 'An ad image is required.' }, 400);
+    const imageError = validateSponsorAdImage(imageValue);
+    if (imageError) return c.json({ message: imageError }, 400);
+
+    const uploadedImage = await uploadSponsorAdImage(imageValue, c.env);
+    try {
+        const sql = neon(c.env.DATABASE_URL);
+        const rows = await sql`
+            INSERT INTO sponsor_ads (title, description, image_url, image_key, sponsor_url, is_active)
+            VALUES (${parsedFields.fields.title}, ${parsedFields.fields.description}, ${uploadedImage.imageUrl}, ${uploadedImage.imageKey}, ${parsedFields.fields.sponsorUrl}, ${parsedFields.fields.isActive})
+            RETURNING id, title, description, image_url, image_key, sponsor_url, is_active
+        `;
+        return c.json({ ad: serializeSponsorAd(rows[0], true) }, 201);
+    } catch (error) {
+        try {
+            await c.env.R2_BUCKET.delete(uploadedImage.imageKey);
+        } catch (cleanupError) {
+            console.error('Failed to remove ad image after create failed:', cleanupError);
+        }
+        throw error;
+    }
+});
+
+app.put('/api/admin/ads/:id', async (c) => {
+    if (!c.get('user')?.isAdmin) return c.json({ message: 'Not authorized' }, 403);
+    const id = Number(c.req.param('id'));
+    if (!Number.isSafeInteger(id) || id < 1) return c.json({ message: 'Invalid ad ID.' }, 400);
+
+    const formData = await c.req.formData();
+    const parsedFields = parseSponsorAdFields(formData);
+    if (!parsedFields.ok) return c.json({ message: parsedFields.message }, 400);
+
+    const imageValue = formData.get('image');
+    if (typeof imageValue === 'string') return c.json({ message: 'Invalid ad image.' }, 400);
+    const imageFile = imageValue || null;
+    if (imageFile) {
+        const imageError = validateSponsorAdImage(imageFile);
+        if (imageError) return c.json({ message: imageError }, 400);
+    }
+
+    const sql = neon(c.env.DATABASE_URL);
+    const existingRows = await sql`SELECT image_url, image_key FROM sponsor_ads WHERE id = ${id} LIMIT 1`;
+    if (!existingRows.length) return c.json({ message: 'Ad not found.' }, 404);
+
+    const existing = existingRows[0];
+    const uploadedImage = imageFile ? await uploadSponsorAdImage(imageFile, c.env) : null;
+    let updatedRows;
+    try {
+        updatedRows = await sql`
+            UPDATE sponsor_ads
+            SET title = ${parsedFields.fields.title},
+                description = ${parsedFields.fields.description},
+                image_url = ${uploadedImage?.imageUrl || existing.image_url},
+                image_key = ${uploadedImage?.imageKey || existing.image_key},
+                sponsor_url = ${parsedFields.fields.sponsorUrl},
+                is_active = ${parsedFields.fields.isActive},
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ${id}
+            RETURNING id, title, description, image_url, image_key, sponsor_url, is_active
+        `;
+    } catch (error) {
+        if (uploadedImage) {
+            try {
+                await c.env.R2_BUCKET.delete(uploadedImage.imageKey);
+            } catch (cleanupError) {
+                console.error('Failed to remove replacement ad image after update failed:', cleanupError);
+            }
+        }
+        throw error;
+    }
+    if (!updatedRows.length) {
+        if (uploadedImage) await c.env.R2_BUCKET.delete(uploadedImage.imageKey);
+        return c.json({ message: 'Ad not found.' }, 404);
+    }
+
+    let warning: string | undefined;
+    if (uploadedImage && typeof existing.image_key === 'string' && existing.image_key.startsWith('ads/')) {
+        try {
+            await c.env.R2_BUCKET.delete(existing.image_key);
+        } catch (error) {
+            console.error('Ad updated, but its previous image could not be removed:', error);
+            warning = 'Ad updated, but its previous image could not be removed from storage.';
+        }
+    }
+    return c.json({ ad: serializeSponsorAd(updatedRows[0], true), warning });
+});
+
+app.delete('/api/admin/ads/:id', async (c) => {
+    if (!c.get('user')?.isAdmin) return c.json({ message: 'Not authorized' }, 403);
+    const id = Number(c.req.param('id'));
+    if (!Number.isSafeInteger(id) || id < 1) return c.json({ message: 'Invalid ad ID.' }, 400);
+
+    const sql = neon(c.env.DATABASE_URL);
+    const rows = await sql`DELETE FROM sponsor_ads WHERE id = ${id} RETURNING image_key`;
+    if (!rows.length) return c.json({ message: 'Ad not found.' }, 404);
+
+    let warning: string | undefined;
+    const imageKey = rows[0].image_key;
+    if (typeof imageKey === 'string' && imageKey.startsWith('ads/')) {
+        try {
+            await c.env.R2_BUCKET.delete(imageKey);
+        } catch (error) {
+            console.error('Ad deleted, but its image could not be removed from storage:', error);
+            warning = 'Ad deleted, but its image could not be removed from storage.';
+        }
+    }
+    return c.json({ message: 'Ad deleted.', warning });
 });
 
 app.post('/api/listings', async (c) => {

@@ -62,6 +62,10 @@ Once the backend is live, deploy your frontend.
 
 Your site will now be live and fully functional.
 
+### Sponsor ad management
+
+Before deploying the backend, run `backend/database/migrations/20261227_sponsor_ads.sql` once against the Neon database. It creates the sponsor-ad table and seeds the current Tumbi address announcement. Admins can then open **Profile → Manage sponsor ads** to create, edit, activate, deactivate, and delete ads. Uploaded images are stored in the Cloudflare R2 `ads/` prefix.
+
 ### Search engine indexing
 
 The site publishes a dynamic sitemap at `https://www.tumbi.com.et/sitemap.xml`, including active listing and seller pages, and references it from `robots.txt`. After deploying both the frontend and backend, submit that sitemap URL in Google Search Console and Bing Webmaster Tools. Listing and seller pages expose crawlable page content and structured data; indexing and ranking remain controlled by each search engine.

@@ -1,6 +1,6 @@
 ﻿# Sponsor Ad Examples
 
-This is the app's local sponsor ad source. Add one object per sponsor inside a ```tsx``` block.
+These are sample ad objects only. Manage live ads in the app under Profile → Manage sponsor ads. The initial move announcement is inserted by `backend/database/migrations/20261227_sponsor_ads.sql`.
 
 ```tsx
 {

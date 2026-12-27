@@ -39,6 +39,16 @@ export interface Listing {
   contact_phone?: string;
 }
 
+export interface SponsorAd {
+  id: string;
+  title: string;
+  description: string;
+  imageUrl: string;
+  imageKey?: string;
+  sponsorUrl: string;
+  isActive: boolean;
+}
+
 export interface CompanySummary {
   id: string;
   name: string;
@@ -80,4 +90,4 @@ export interface ChatSession {
   unreadCount?: number;
 }
 
-export type ViewState = 'home' | 'sell' | 'edit' | 'details' | 'saved' | 'messages' | 'chat-conversation' | 'profile' | 'register' | 'vendor-profile';
+export type ViewState = 'home' | 'sell' | 'edit' | 'details' | 'saved' | 'messages' | 'chat-conversation' | 'profile' | 'admin-ads' | 'register' | 'vendor-profile';

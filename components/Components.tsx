@@ -1281,7 +1281,7 @@ export const MessagesView = ({ user, onOpenChat, onUnreadCountChange, language }
 };
 
 // --- Profile View ---
-export const ProfileView = ({ user, listings, onLogout, onOpenListing, onEditListing, onDeleteListing, onEditProfile, onSaveProfile, onOpenAbout, language }: { user: User, listings: Listing[], onLogout: () => void, onOpenListing: (id: string) => void, onEditListing: (listing: Listing) => void, onDeleteListing: (id: string) => void, onEditProfile: () => void, onSaveProfile: (data: any) => void, onOpenAbout: () => void, language: Language }) => {
+export const ProfileView = ({ user, listings, onLogout, onOpenListing, onEditListing, onDeleteListing, onEditProfile, onSaveProfile, onOpenAbout, onManageAds, language }: { user: User, listings: Listing[], onLogout: () => void, onOpenListing: (id: string) => void, onEditListing: (listing: Listing) => void, onDeleteListing: (id: string) => void, onEditProfile: () => void, onSaveProfile: (data: any) => void, onOpenAbout: () => void, onManageAds: () => void, language: Language }) => {
     const [subPage, setSubPage] = useState<'main' | 'my-listings' | 'settings' | 'about'>('main');
     const [userListings, setUserListings] = useState<Listing[]>([]);
     const t = translations[language];
@@ -1302,6 +1302,7 @@ export const ProfileView = ({ user, listings, onLogout, onOpenListing, onEditLis
         { id: 'my-listings', label: user?.isAdmin ? t.allAds : t.myAds, icon: <BookmarkIcon className="w-5 h-5" /> },
         { id: 'settings', label: t.editProfile, icon: <UserIcon className="w-5 h-5" /> },
         { id: 'about', label: t.aboutHelp, icon: <HelpCircleIcon className="w-5 h-5" /> },
+        ...(user.isAdmin ? [{ id: 'manage-ads', label: t.manageSponsorAds, icon: <ShareIcon className="w-5 h-5" /> }] : []),
     ];
 
     const renderMobileView = () => {
@@ -1329,6 +1330,7 @@ export const ProfileView = ({ user, listings, onLogout, onOpenListing, onEditLis
                         <button key={item.id} onClick={() => {
                             if (item.id === 'settings') onEditProfile();
                             else if (item.id === 'about') onOpenAbout();
+                            else if (item.id === 'manage-ads') onManageAds();
                             else setSubPage(item.id as any);
                         }} className="w-full flex items-center justify-between p-4 bg-white dark:bg-dark-card rounded-xl border border-gray-100 dark:border-dark-border font-bold text-gray-700 dark:text-dark-text hover:border-tumbi-200 transition-all group">
                             <div className="flex items-center gap-3">
@@ -1376,6 +1378,7 @@ export const ProfileView = ({ user, listings, onLogout, onOpenListing, onEditLis
                                     onClick={() => {
                                         if (item.id === 'settings') onEditProfile();
                                         else if (item.id === 'about') onOpenAbout();
+                                        else if (item.id === 'manage-ads') onManageAds();
                                         else setSubPage(item.id as any);
                                     }}
                                     className={`w-full flex items-center gap-3 px-6 py-4 transition-all ${activeItem === item.id ? 'bg-tumbi-50 text-tumbi-700 dark:bg-tumbi-900/30 dark:text-tumbi-400' : 'text-gray-600 dark:text-dark-subtext hover:bg-gray-50 dark:hover:bg-dark-bg'}`}
