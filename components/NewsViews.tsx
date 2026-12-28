@@ -53,6 +53,7 @@ function isNewsArticle(value: unknown): value is NewsArticle {
     && typeof article.summary === 'string'
     && typeof article.author === 'string'
     && typeof article.publishedAt === 'string'
+    && (article.type === 'article' || article.type === 'news' || article.type === 'tender')
     && (article.image === undefined || typeof article.image === 'string');
 }
 
@@ -72,6 +73,7 @@ export function NewsListView({ apiUrl, language, onBack, onOpenArticle }: NewsVi
   const [isLoading, setIsLoading] = useState(true);
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState('');
+  const [selectedType, setSelectedType] = useState<'all' | NewsArticle['type']>('all');
   const [invalidArticleCount, setInvalidArticleCount] = useState(0);
   const inFlight = useRef(false);
   const nextPage = useRef(0);
@@ -133,21 +135,43 @@ export function NewsListView({ apiUrl, language, onBack, onOpenArticle }: NewsVi
     return () => observer.disconnect();
   }, [error, hasMore, isLoading, loadArticles]);
 
+  const visibleArticles = articles.filter(article => selectedType === 'all' || article.type === selectedType);
+
   return (
     <section className="mx-auto max-w-5xl pb-24">
-      <div className="mb-6 flex items-center gap-3">
-        <button onClick={onBack} aria-label={t.back} className="rounded-full p-2 text-gray-600 transition-colors hover:bg-gray-100 dark:text-dark-text dark:hover:bg-dark-bg">
-          <ChevronLeftIcon className="h-6 w-6" />
-        </button>
-        <div>
-          <h2 className="text-2xl font-black text-gray-900 dark:text-dark-text">{t.constructionNews}</h2>
-          <p className="text-sm text-gray-500 dark:text-dark-subtext">{t.constructionNewsDescription}</p>
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <button onClick={onBack} aria-label={t.back} className="rounded-full p-2 text-gray-600 transition-colors hover:bg-gray-100 dark:text-dark-text dark:hover:bg-dark-bg">
+            <ChevronLeftIcon className="h-6 w-6" />
+          </button>
+          <div>
+            <h2 className="text-2xl font-black text-gray-900 dark:text-dark-text">{t.constructionNews}</h2>
+            <p className="text-sm text-gray-500 dark:text-dark-subtext">{t.constructionNewsDescription}</p>
+          </div>
         </div>
+        <label className="flex items-center gap-2 text-sm font-semibold text-gray-600 dark:text-dark-subtext">
+          <span>{t.newsFilterLabel}</span>
+          <select
+            value={selectedType}
+            onChange={event => {
+              const value = event.currentTarget.value;
+              if (value === 'all' || value === 'article' || value === 'news' || value === 'tender') {
+                setSelectedType(value);
+              }
+            }}
+            className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-800 outline-none focus:border-tumbi-500 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+          >
+            <option value="all">{t.newsFilterAll}</option>
+            <option value="article">{t.newsFilterArticles}</option>
+            <option value="news">{t.newsFilterNews}</option>
+            <option value="tender">{t.newsFilterTenders}</option>
+          </select>
+        </label>
       </div>
 
-      {articles.length > 0 && (
+      {visibleArticles.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2">
-          {articles.map(article => (
+          {visibleArticles.map(article => (
             <button
               key={article.id}
               onClick={() => onOpenArticle(article.slug)}
@@ -156,6 +180,9 @@ export function NewsListView({ apiUrl, language, onBack, onOpenArticle }: NewsVi
               <div className="mb-3 flex items-center gap-2 text-tumbi-600 dark:text-tumbi-400">
                 <NewspaperIcon className="h-5 w-5" />
                 <time className="text-xs font-bold uppercase tracking-wide">{formatDate(article.publishedAt, language)}</time>
+                <span className="ml-auto rounded-full bg-tumbi-50 px-2 py-1 text-[10px] font-bold uppercase text-tumbi-700 dark:bg-tumbi-900/30 dark:text-tumbi-400">
+                  {article.type === 'tender' ? t.newsFilterTenders : article.type === 'news' ? t.newsFilterNews : t.newsFilterArticles}
+                </span>
               </div>
               <h3 className="mb-2 text-lg font-bold text-gray-900 group-hover:text-tumbi-700 dark:text-dark-text dark:group-hover:text-tumbi-400">{article.title}</h3>
               <p className="mb-4 flex-1 text-sm leading-6 text-gray-600 dark:text-dark-subtext">{article.summary}</p>
@@ -178,6 +205,11 @@ export function NewsListView({ apiUrl, language, onBack, onOpenArticle }: NewsVi
         <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-10 text-center dark:border-dark-border dark:bg-dark-card">
           <NewspaperIcon className="mx-auto mb-3 h-8 w-8 text-gray-400" />
           <p className="font-semibold text-gray-700 dark:text-dark-text">{t.noNewsArticles}</p>
+        </div>
+      )}
+      {!isLoading && !error && articles.length > 0 && visibleArticles.length === 0 && (
+        <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-10 text-center dark:border-dark-border dark:bg-dark-card">
+          <p className="font-semibold text-gray-700 dark:text-dark-text">{t.newsFilterEmpty}</p>
         </div>
       )}
       <div id="news-list-sentinel" className="flex min-h-16 items-center justify-center" aria-live="polite">

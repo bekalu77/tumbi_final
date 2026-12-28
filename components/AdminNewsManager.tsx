@@ -35,6 +35,7 @@ function isNewsArticle(value: unknown): value is NewsArticle {
     && typeof article.summary === 'string'
     && typeof article.author === 'string'
     && typeof article.publishedAt === 'string'
+    && (article.type === 'article' || article.type === 'news' || article.type === 'tender')
     && (article.image === undefined || typeof article.image === 'string');
 }
 

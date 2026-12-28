@@ -56,6 +56,7 @@ export interface NewsArticle {
   summary: string;
   author: string;
   publishedAt: string;
+  type: 'article' | 'news' | 'tender';
   image?: string;
   content?: string;
 }
