@@ -70,7 +70,7 @@ Before deploying the backend, run `backend/database/migrations/20261227_sponsor_
 
 The public feed and admin upload page read and write Markdown objects in the Cloudflare R2 `tumbi-assets` bucket under `articles/`. The backend uses the separate `ARTICLES_BUCKET` binding in `backend/wrangler.toml`, so marketplace images and ads continue using the existing `tumbiapp` bucket. Bind `ARTICLES_BUCKET` to `tumbi-assets` in the same Cloudflare account before deploying the Worker. No database migration is needed for this R2-backed feed.
 
-Each `.md` object must begin with YAML front matter containing `title`, `date` (`YYYY-MM-DD`), and `summary`; `author` is optional. For example, `articles/article-example.md` starts with `---`, the fields, then a closing `---` before the Markdown body. Invalid Markdown files are skipped and reported in the feed/admin UI. Admins can upload a valid file from **Profile → Manage tenders and articles**; the file is stored in `articles/`. Markdown is rendered without enabling raw HTML, and uploads are limited to 1 MB.
+Each `.md` object must begin with YAML front matter containing `title`, `date` (`YYYY-MM-DD`), and `summary`; `author` and `image` are optional. Set `image` to an absolute HTTPS URL for the article’s social preview image, or omit it to use the first embedded Markdown image. The article file starts with `---`, the fields, then a closing `---` before the Markdown body. Invalid Markdown files are skipped and reported in the feed/admin UI. Admins can upload a valid file from **Profile → Manage tenders and articles**; the file is stored in `articles/`. Markdown is rendered without enabling raw HTML, and uploads are limited to 1 MB.
 
 ### PWA installation
 

@@ -18,17 +18,18 @@ function setMeta(attribute: 'name' | 'property', key: string, value: string) {
 }
 
 export function setPageSeo({ title, description, url, image, type, structuredData }: PageSeo) {
+  const defaultImage = 'https://www.tumbi.com.et/assets/icon-512.png';
   document.title = title;
   setMeta('name', 'description', description);
   setMeta('property', 'og:title', title);
   setMeta('property', 'og:description', description);
   setMeta('property', 'og:url', url);
   setMeta('property', 'og:type', type || 'website');
-  setMeta('property', 'og:image', image || 'https://pub-f4faac6ec4e94df08e2c56afbf983bf1.r2.dev/icon-512.png');
+  setMeta('property', 'og:image', image || defaultImage);
   setMeta('name', 'twitter:card', 'summary_large_image');
   setMeta('name', 'twitter:title', title);
   setMeta('name', 'twitter:description', description);
-  setMeta('name', 'twitter:image', image || 'https://pub-f4faac6ec4e94df08e2c56afbf983bf1.r2.dev/icon-512.png');
+  setMeta('name', 'twitter:image', image || defaultImage);
 
   let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
   if (!canonical) {

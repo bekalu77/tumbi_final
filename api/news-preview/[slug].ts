@@ -1,10 +1,10 @@
 const API_URL = 'https://tumbi-backend.bekalu77.workers.dev';
-const DEFAULT_IMAGE = 'https://pub-f4faac6ec4e94df08e2c56afbf983bf1.r2.dev/icon-512.png';
 
 type ArticlePreview = {
   title: string;
   summary: string;
   slug: string;
+  image?: string;
 };
 
 function escapeHtml(value: string): string {
@@ -43,8 +43,21 @@ export default async function handler(request: Request): Promise<Response> {
     return new Response('Article not found.', { status: articleResponse.status === 404 ? 404 : 502 });
   }
   const article = await articleResponse.json() as ArticlePreview;
-  if (typeof article.title !== 'string' || typeof article.summary !== 'string' || article.slug !== slug) {
+  if (typeof article.title !== 'string'
+    || typeof article.summary !== 'string'
+    || article.slug !== slug
+    || (article.image !== undefined && typeof article.image !== 'string')) {
     return new Response('Article preview data is invalid.', { status: 502 });
+  }
+  let previewImage = new URL('/assets/icon-512.png', requestUrl.origin).toString();
+  if (article.image) {
+    try {
+      const imageUrl = new URL(article.image);
+      if (imageUrl.protocol !== 'https:') return new Response('Article preview image must use HTTPS.', { status: 502 });
+      previewImage = imageUrl.href;
+    } catch {
+      return new Response('Article preview image URL is invalid.', { status: 502 });
+    }
   }
 
   const pageResponse = await fetch(new URL('/index.html', requestUrl.origin));
@@ -66,11 +79,11 @@ export default async function handler(request: Request): Promise<Response> {
   html = replaceMeta(html, 'property', 'og:title', title);
   html = replaceMeta(html, 'property', 'og:description', description);
   html = replaceMeta(html, 'property', 'og:url', canonicalUrl);
-  html = replaceMeta(html, 'property', 'og:image', DEFAULT_IMAGE);
+  html = replaceMeta(html, 'property', 'og:image', previewImage);
   html = replaceMeta(html, 'name', 'twitter:card', 'summary_large_image');
   html = replaceMeta(html, 'name', 'twitter:title', title);
   html = replaceMeta(html, 'name', 'twitter:description', description);
-  html = replaceMeta(html, 'name', 'twitter:image', DEFAULT_IMAGE);
+  html = replaceMeta(html, 'name', 'twitter:image', previewImage);
 
   return new Response(html, {
     headers: {

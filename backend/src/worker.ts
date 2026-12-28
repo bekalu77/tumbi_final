@@ -77,6 +77,7 @@ type ParsedNewsArticle = {
     author: string;
     publishedAt: string;
     content: string;
+    image?: string;
 };
 
 const NEWS_PAGE_SIZE = 12;
@@ -97,6 +98,11 @@ function parseNewsScalar(value: string): string {
     return trimmed;
 }
 
+function findFirstMarkdownImage(content: string): string | undefined {
+    const match = content.match(/!\[[^\]]*\]\(\s*(?:<([^>\s]+)>|(https:\/\/[^\s)]+))(?:\s+["'][^)]*["'])?\s*\)/i);
+    return match?.[1] || match?.[2];
+}
+
 function parseNewsMarkdown(markdown: string): { article: ParsedNewsArticle } | { error: string } {
     const match = markdown.replace(/^\uFEFF/, '').match(/^---\r?\n([\s\S]*?)\r?\n---\s*(?:\r?\n|$)([\s\S]*)$/);
     if (!match) return { error: 'Add YAML front matter between --- lines before the article.' };
@@ -106,7 +112,7 @@ function parseNewsMarkdown(markdown: string): { article: ParsedNewsArticle } | {
         const separator = line.indexOf(':');
         if (separator < 1) return { error: 'Each front matter field must use key: value format.' };
         const key = line.slice(0, separator).trim();
-        if (!['title', 'date', 'summary', 'author'].includes(key)) return { error: `Unsupported front matter field: ${key}.` };
+        if (!['title', 'date', 'summary', 'author', 'image'].includes(key)) return { error: `Unsupported front matter field: ${key}.` };
         if (key in fields) return { error: `Duplicate front matter field: ${key}.` };
         fields[key] = parseNewsScalar(line.slice(separator + 1));
     }
@@ -116,6 +122,8 @@ function parseNewsMarkdown(markdown: string): { article: ParsedNewsArticle } | {
     const author = fields.author?.trim() || 'Tumbi';
     const publishedAt = fields.date?.trim() || '';
     const content = match[2].trim();
+    const imageSource = fields.image?.trim() || findFirstMarkdownImage(content);
+    let image: string | undefined;
     const parsedDate = new Date(`${publishedAt}T00:00:00.000Z`);
     if (!title || title.length > 160) return { error: 'Article title is required and must be 160 characters or fewer.' };
     if (!summary || summary.length > 500) return { error: 'Article summary is required and must be 500 characters or fewer.' };
@@ -124,7 +132,18 @@ function parseNewsMarkdown(markdown: string): { article: ParsedNewsArticle } | {
         return { error: 'Article date must be a valid date in YYYY-MM-DD format.' };
     }
     if (!content) return { error: 'Article content is required after the front matter.' };
-    return { article: { title, summary, author, publishedAt, content } };
+    if (imageSource) {
+        try {
+            const parsedImage = new URL(imageSource);
+            if (parsedImage.protocol !== 'https:' || imageSource.length > 2048) {
+                return { error: 'Article image must be an HTTPS URL no longer than 2048 characters.' };
+            }
+            image = parsedImage.href;
+        } catch {
+            return { error: 'Article image must be a valid absolute HTTPS URL.' };
+        }
+    }
+    return { article: { title, summary, author, publishedAt, content, ...(image ? { image } : {}) } };
 }
 
 function isUploadedNewsFile(value: unknown): value is { name: string; size: number; text: () => Promise<string> } {
@@ -155,6 +174,7 @@ type NewsArticleResponse = {
     summary: string;
     author: string;
     publishedAt: string;
+    image?: string;
     content?: string;
 };
 
@@ -166,6 +186,7 @@ function serializeNewsArticle(slug: string, article: ParsedNewsArticle, includeC
         summary: article.summary,
         author: article.author,
         publishedAt: article.publishedAt,
+        ...(article.image ? { image: article.image } : {}),
         ...(includeContent ? { content: article.content } : {})
     };
 }

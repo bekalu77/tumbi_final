@@ -34,7 +34,8 @@ function isNewsArticle(value: unknown): value is NewsArticle {
     && typeof article.title === 'string'
     && typeof article.summary === 'string'
     && typeof article.author === 'string'
-    && typeof article.publishedAt === 'string';
+    && typeof article.publishedAt === 'string'
+    && (article.image === undefined || typeof article.image === 'string');
 }
 
 export default function AdminNewsManager({ apiUrl, language, onBack }: AdminNewsManagerProps) {

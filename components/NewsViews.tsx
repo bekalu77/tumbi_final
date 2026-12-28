@@ -52,7 +52,8 @@ function isNewsArticle(value: unknown): value is NewsArticle {
     && typeof article.title === 'string'
     && typeof article.summary === 'string'
     && typeof article.author === 'string'
-    && typeof article.publishedAt === 'string';
+    && typeof article.publishedAt === 'string'
+    && (article.image === undefined || typeof article.image === 'string');
 }
 
 function formatDate(date: string, language: Language): string {
@@ -225,12 +226,14 @@ export function NewsArticleView({ apiUrl, language, slug, onBack }: NewsArticleV
       title: `${article.title} | Tumbi`,
       description: article.summary,
       url,
+      image: article.image,
       type: 'article',
       structuredData: {
         '@context': 'https://schema.org',
         '@type': 'NewsArticle',
         headline: article.title,
         description: article.summary,
+        image: article.image ? [article.image] : undefined,
         datePublished: article.publishedAt,
         author: { '@type': 'Person', name: article.author },
         mainEntityOfPage: url

@@ -56,6 +56,7 @@ export interface NewsArticle {
   summary: string;
   author: string;
   publishedAt: string;
+  image?: string;
   content?: string;
 }
 
