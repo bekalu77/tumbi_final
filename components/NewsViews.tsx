@@ -3,7 +3,6 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { NewsArticle } from '../types';
 import { Language, translations } from '../translations';
-import sampleArticleMarkdown from '../content/news/construction-materials-planning.md?raw';
 import { ChevronLeftIcon, NewspaperIcon, RefreshCwIcon } from './Icons';
 
 type NewsViewsProps = {
@@ -23,36 +22,8 @@ type NewsArticleViewProps = {
 type NewsPage = {
   articles: NewsArticle[];
   hasMore: boolean;
+  invalidCount: number;
 };
-
-function readBundledSample(): NewsArticle {
-  const match = sampleArticleMarkdown.replace(/^\uFEFF/, '').match(/^---\r?\n([\s\S]*?)\r?\n---\s*(?:\r?\n|$)([\s\S]*)$/);
-  if (!match) throw new Error('The bundled construction news sample has invalid front matter.');
-
-  const fields: Record<string, string> = {};
-  for (const line of match[1].split(/\r?\n/)) {
-    const separator = line.indexOf(':');
-    if (separator < 1) throw new Error('The bundled construction news sample has invalid front matter.');
-    const key = line.slice(0, separator).trim();
-    const rawValue = line.slice(separator + 1).trim();
-    fields[key] = rawValue.startsWith('"') && rawValue.endsWith('"') ? rawValue.slice(1, -1) : rawValue;
-  }
-
-  if (!fields.title || !fields.date || !fields.summary || !match[2].trim()) {
-    throw new Error('The bundled construction news sample is missing required article content.');
-  }
-  return {
-    id: 'bundled-construction-news-sample',
-    slug: 'construction-materials-planning-sample',
-    title: fields.title,
-    summary: fields.summary,
-    author: fields.author || 'Tumbi',
-    publishedAt: fields.date,
-    content: match[2].trim()
-  };
-}
-
-const bundledSampleArticle = readBundledSample();
 
 async function readApiResponse(response: Response, fallbackMessage: string): Promise<unknown> {
   if (!response.headers.get('content-type')?.toLowerCase().includes('application/json')) {
@@ -98,7 +69,7 @@ export function NewsListView({ apiUrl, language, onBack, onOpenArticle }: NewsVi
   const [isLoading, setIsLoading] = useState(true);
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState('');
-  const [showingBundledSample, setShowingBundledSample] = useState(false);
+  const [invalidArticleCount, setInvalidArticleCount] = useState(0);
   const inFlight = useRef(false);
   const nextPage = useRef(0);
   const hasMoreRef = useRef(true);
@@ -117,33 +88,27 @@ export function NewsListView({ apiUrl, language, onBack, onOpenArticle }: NewsVi
         throw new Error('The server returned an invalid news page.');
       }
       const result = payload as NewsPage;
-      if (!Array.isArray(result.articles) || !result.articles.every(isNewsArticle) || typeof result.hasMore !== 'boolean') {
+      if (!Array.isArray(result.articles)
+        || !result.articles.every(isNewsArticle)
+        || typeof result.hasMore !== 'boolean'
+        || !Number.isSafeInteger(result.invalidCount)
+        || result.invalidCount < 0) {
         throw new Error('The server returned an invalid news page.');
       }
-      if (reset && result.articles.length === 0) {
-        setArticles([bundledSampleArticle]);
-        setShowingBundledSample(true);
-        nextPage.current = 1;
-        hasMoreRef.current = false;
-        setHasMore(false);
-        return;
-      }
       setArticles(current => reset ? result.articles : [...current, ...result.articles]);
-      if (reset) setShowingBundledSample(false);
+      setInvalidArticleCount(result.invalidCount);
       nextPage.current = page + 1;
       hasMoreRef.current = result.hasMore;
       setHasMore(result.hasMore);
     } catch (loadError) {
-      console.error('Failed to load construction news:', loadError);
+      console.error('Failed to load tenders and articles:', loadError);
       if (reset) {
-        setArticles([bundledSampleArticle]);
-        setShowingBundledSample(true);
-        nextPage.current = 1;
+        setArticles([]);
+        setInvalidArticleCount(0);
         hasMoreRef.current = false;
         setHasMore(false);
-      } else {
-        setError(loadError instanceof Error ? loadError.message : t.newsLoadError);
       }
+      setError(loadError instanceof Error ? loadError.message : t.newsLoadError);
     } finally {
       inFlight.current = false;
       setIsLoading(false);
@@ -197,16 +162,13 @@ export function NewsListView({ apiUrl, language, onBack, onOpenArticle }: NewsVi
         </div>
       )}
 
-      {showingBundledSample && (
-        <div role="status" className="mb-4 flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-200">
-          <p>{t.newsSampleFallback}</p>
-          <button onClick={() => void loadArticles(true)} className="shrink-0 font-bold underline">{t.retry}</button>
-        </div>
+      {invalidArticleCount > 0 && (
+        <p role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-200">{t.newsInvalidMarkdownFiles}</p>
       )}
       {error && (
         <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300">
           <p>{error}</p>
-          <button onClick={() => void loadArticles(showingBundledSample || articles.length === 0)} className="mt-3 font-bold underline">{t.retry}</button>
+          <button onClick={() => void loadArticles(articles.length === 0)} className="mt-3 font-bold underline">{t.retry}</button>
         </div>
       )}
       {!isLoading && !error && articles.length === 0 && (
@@ -243,7 +205,7 @@ export function NewsArticleView({ apiUrl, language, slug, onBack }: NewsArticleV
       }
       setArticle(payload);
     } catch (loadError) {
-      console.error('Failed to load construction news article:', loadError);
+      console.error('Failed to load article:', loadError);
       setError(loadError instanceof Error ? loadError.message : t.newsArticleLoadError);
     } finally {
       setIsLoading(false);
@@ -251,12 +213,6 @@ export function NewsArticleView({ apiUrl, language, slug, onBack }: NewsArticleV
   }, [apiUrl, slug, t.newsArticleLoadError, t.newsBackendUnavailable]);
 
   useEffect(() => {
-    if (slug === bundledSampleArticle.slug) {
-      setArticle(bundledSampleArticle);
-      setError('');
-      setIsLoading(false);
-      return;
-    }
     void loadArticle();
   }, [loadArticle, slug]);
 

@@ -7,6 +7,7 @@ import AdminAdsManager from './components/AdminAdsManager';
 import AdminNewsManager from './components/AdminNewsManager';
 import { NewsArticleView, NewsListView } from './components/NewsViews';
 import ThemeToggle from './components/ThemeToggle';
+import NotificationSettings from './components/NotificationSettings';
 
 
 import { SearchIcon, PlusIcon, HomeIcon, UserIcon, MessageCircleIcon, SaveIcon, RefreshCwIcon, XIcon, DownloadIcon, ShareIcon, TumbiLogo, HelpCircleIcon, NewspaperIcon } from './components/Icons';
@@ -30,12 +31,11 @@ export default function App() {
   const [showAbout, setShowAbout] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const [isInstallable, setIsInstallable] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [showInstallPrompt, setShowInstallPrompt] = useState(false);
+  const [showInstallInstructions, setShowInstallInstructions] = useState(false);
   const [dismissedInstall, setDismissedInstall] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
-  const [showIOSInstall, setShowIOSInstall] = useState(false);
-  const [dismissedIOSInstall, setDismissedIOSInstall] = useState(false);
 
   const [listings, setListings] = useState<Listing[]>([]);
   const [recentListings, setRecentListings] = useState<Listing[]>([]);
@@ -491,54 +491,64 @@ export default function App() {
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e);
-      setIsInstallable(true);
+      setShowInstallPrompt(true);
     };
     const handleAppInstalled = () => {
       setIsInstalled(true);
-      setIsInstallable(false);
       setDeferredPrompt(null);
+      setShowInstallPrompt(false);
     };
     const handleStandalone = () => {
-      if (window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true) {
-        setIsInstalled(true);
-      }
+      const standalone = window.matchMedia('(display-mode: standalone)').matches
+        || window.matchMedia('(display-mode: minimal-ui)').matches
+        || window.matchMedia('(display-mode: fullscreen)').matches
+        || window.matchMedia('(display-mode: window-controls-overlay)').matches
+        || (navigator as any).standalone === true;
+      setIsInstalled(standalone);
+      if (standalone) setShowInstallPrompt(false);
     };
 
-    // Detect iOS Safari (no beforeinstallprompt support)
     const ua = navigator.userAgent;
-    const isIOSDevice = /iPad|iPhone|iPod/.test(ua) && !(window as any).MSStream;
-    const isSafari = /Safari/.test(ua) && !/Chrome|CriOS|FxiOS|EdgiOS/.test(ua);
-    setIsIOS(isIOSDevice && isSafari);
+    const isIOSDevice = /iPad|iPhone|iPod/.test(ua)
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    setIsIOS(isIOSDevice);
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
     handleStandalone();
-    window.matchMedia('(display-mode: standalone)').addEventListener('change', handleStandalone);
+    const standaloneQuery = window.matchMedia('(display-mode: standalone)');
+    standaloneQuery.addEventListener('change', handleStandalone);
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
-      window.matchMedia('(display-mode: standalone)').removeEventListener('change', handleStandalone);
+      standaloneQuery.removeEventListener('change', handleStandalone);
     };
   }, []);
 
-  // Show iOS install prompt after a short delay if not installed and not dismissed
   useEffect(() => {
-    if (isIOS && !isInstalled && !dismissedIOSInstall) {
-      const timer = setTimeout(() => setShowIOSInstall(true), 3000);
+    if (!isInstalled && !dismissedInstall) {
+      const timer = setTimeout(() => setShowInstallPrompt(true), 3000);
       return () => clearTimeout(timer);
     }
-  }, [isIOS, isInstalled, dismissedIOSInstall]);
+  }, [isInstalled, dismissedInstall]);
 
   const handleInstallClick = async () => {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    const choiceResult = await deferredPrompt.userChoice;
+    if (!deferredPrompt) {
+      setShowInstallInstructions(true);
+      return;
+    }
+
+    const installPrompt = deferredPrompt;
+    await installPrompt.prompt();
+    const choiceResult = await installPrompt.userChoice;
+    setDeferredPrompt(null);
     if (choiceResult.outcome === 'accepted') {
       setIsInstalled(true);
-      setIsInstallable(false);
+      setShowInstallPrompt(false);
+    } else {
+      setShowInstallInstructions(true);
     }
-    setDeferredPrompt(null);
   };
 
   useEffect(() => {
@@ -719,6 +729,7 @@ export default function App() {
   return (
     <div className={`min-h-screen bg-gray-50 dark:bg-dark-bg pb-24 transition-colors duration-300`}>
         {showAuth && <AuthModal onClose={() => setShowAuth(false)} onAuthSuccess={handleAuthSuccess} language={language} />}
+        {user && !isUserLoading && <NotificationSettings language={language} promptOnMissing />}
         {showEditProfile && user && <EditProfileModal user={user} onClose={() => setShowEditProfile(false)} onSave={handleSaveProfile} language={language} />}
         {showAbout && <AboutModal onClose={() => setShowAbout(false)} language={language} />}
         {viewState === 'chat-conversation' && activeChat && user && <ChatConversationView session={activeChat} user={user} onBack={() => { setActiveChat(null); setViewState(chatReturnView); }} language={language} />}
@@ -846,41 +857,34 @@ export default function App() {
             </div>
         </header>
 
-        {isInstallable && !isInstalled && !dismissedInstall && (
+        {showInstallPrompt && !isInstalled && !dismissedInstall && (
             <div className="fixed bottom-20 left-0 right-0 z-40 flex justify-center px-4">
                 <div className="bg-white dark:bg-dark-card rounded-xl shadow-2xl border border-gray-200 dark:border-dark-border p-4 flex items-center gap-3 max-w-sm w-full animate-in slide-in-from-bottom duration-300">
-                    <img src="https://pub-f4faac6ec4e94df08e2c56afbf983bf1.r2.dev/icon-192.png" alt="Tumbi" className="w-12 h-12 rounded-xl" />
+                    <img src="/assets/icon-192.png" alt="Tumbi" className="w-12 h-12 rounded-xl" />
                     <div className="flex-1 min-w-0">
                         <p className="font-bold text-sm text-gray-900 dark:text-dark-text">{t.installApp}</p>
                         <p className="text-[11px] text-gray-500 dark:text-dark-subtext truncate">{t.installSubtitle}</p>
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0">
-                        <button onClick={() => setDismissedInstall(true)} className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-dark-text transition-colors"><XIcon className="w-4 h-4" /></button>
-                        <button onClick={handleInstallClick} className="bg-tumbi-600 hover:bg-tumbi-700 text-white text-xs font-bold px-4 py-2 rounded-lg active:scale-[0.97] transition-all flex items-center gap-1"><DownloadIcon className="w-3.5 h-3.5" />{t.install}</button>
+                        <button onClick={() => { setShowInstallPrompt(false); setDismissedInstall(true); }} aria-label={t.installDismiss} className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-dark-text transition-colors"><XIcon className="w-4 h-4" /></button>
+                        <button onClick={() => void handleInstallClick()} className="bg-tumbi-600 hover:bg-tumbi-700 text-white text-xs font-bold px-4 py-2 rounded-lg active:scale-[0.97] transition-all flex items-center gap-1"><DownloadIcon className="w-3.5 h-3.5" />{t.install}</button>
                     </div>
                 </div>
             </div>
         )}
 
-        {showIOSInstall && isIOS && !isInstalled && !dismissedIOSInstall && (
+        {showInstallInstructions && !isInstalled && (
             <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/50 backdrop-blur-sm">
                 <div className="bg-white dark:bg-dark-card rounded-2xl shadow-2xl border border-gray-200 dark:border-dark-border p-6 max-w-sm w-full animate-in zoom-in-95 duration-200">
                     <div className="flex items-start gap-3 mb-4">
-                        <img src="https://pub-f4faac6ec4e94df08e2c56afbf983bf1.r2.dev/icon-192.png" alt="Tumbi" className="w-14 h-14 rounded-2xl" />
+                        <img src="/assets/icon-192.png" alt="Tumbi" className="w-14 h-14 rounded-2xl" />
                         <div className="flex-1">
-                            <p className="font-bold text-base text-gray-900 dark:text-dark-text">{t.installIosTitle}</p>
-                            <p className="text-xs text-gray-500 dark:text-dark-subtext mt-1">{t.installIosSubtitle}</p>
+                            <p className="font-bold text-base text-gray-900 dark:text-dark-text">{t.installApp}</p>
+                            <p className="text-xs text-gray-500 dark:text-dark-subtext mt-1">{isIOS ? t.installInstructionsIOS : t.installInstructionsOther}</p>
                         </div>
-                        <button onClick={() => { setShowIOSInstall(false); setDismissedIOSInstall(true); }} className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-dark-text transition-colors"><XIcon className="w-5 h-5" /></button>
+                        <button onClick={() => setShowInstallInstructions(false)} aria-label={t.installDismiss} className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-dark-text transition-colors"><XIcon className="w-5 h-5" /></button>
                     </div>
-                    <div className="flex items-center gap-3 bg-gray-50 dark:bg-dark-bg rounded-xl p-3 mb-4">
-                        <div className="flex items-center justify-center w-10 h-10 bg-tumbi-100 dark:bg-tumbi-900/30 rounded-lg text-tumbi-600 dark:text-tumbi-400 flex-shrink-0"><ShareIcon className="w-5 h-5" /></div>
-                        <p className="text-xs text-gray-600 dark:text-dark-subtext font-medium">{t.installIosShare}</p>
-                        <div className="flex-1 border-t border-dashed border-gray-300 dark:border-dark-border"></div>
-                        <div className="flex items-center justify-center w-10 h-10 bg-tumbi-100 dark:bg-tumbi-900/30 rounded-lg text-tumbi-600 dark:text-tumbi-400 flex-shrink-0"><PlusIcon className="w-5 h-5" /></div>
-                        <p className="text-xs text-gray-600 dark:text-dark-subtext font-medium">{t.installIosAdd}</p>
-                    </div>
-                    <button onClick={() => { setShowIOSInstall(false); setDismissedIOSInstall(true); }} className="w-full bg-tumbi-600 hover:bg-tumbi-700 text-white text-sm font-bold py-3 rounded-xl active:scale-[0.98] transition-all">{t.installDismiss}</button>
+                    <button onClick={() => setShowInstallInstructions(false)} className="w-full bg-tumbi-600 hover:bg-tumbi-700 text-white text-sm font-bold py-3 rounded-xl active:scale-[0.98] transition-all">{t.installDismiss}</button>
                 </div>
             </div>
         )}

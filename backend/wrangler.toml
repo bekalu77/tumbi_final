@@ -24,3 +24,8 @@ crons = ["0 6 * * *"]
 binding = "R2_BUCKET"
 bucket_name = "tumbiapp"
 preview_bucket_name = "tumbiapp"
+
+[[r2_buckets]]
+binding = "ARTICLES_BUCKET"
+bucket_name = "tumbi-assets"
+preview_bucket_name = "tumbi-assets"

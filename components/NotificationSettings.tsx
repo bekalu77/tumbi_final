@@ -24,7 +24,7 @@ const getResponseMessage = async (response: Response, fallback: string): Promise
     return data?.message || fallback;
 };
 
-export default function NotificationSettings({ language }: { language: Language }) {
+export default function NotificationSettings({ language, promptOnMissing = false }: { language: Language; promptOnMissing?: boolean }) {
     const t = translations[language];
     const [preferences, setPreferences] = useState<NotificationPreferences>({
         notifyMessages: false,
@@ -35,6 +35,7 @@ export default function NotificationSettings({ language }: { language: Language 
     const [isSupported, setIsSupported] = useState(true);
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
+    const [isPromptDismissed, setIsPromptDismissed] = useState(false);
     const [error, setError] = useState('');
 
     useEffect(() => {
@@ -75,8 +76,7 @@ export default function NotificationSettings({ language }: { language: Language 
         return () => { isMounted = false; };
     }, [t.notificationSettingsError]);
 
-    const updatePreference = async (key: keyof NotificationPreferences, enabled: boolean) => {
-        const nextPreferences = { ...preferences, [key]: enabled };
+    const savePreferences = async (nextPreferences: NotificationPreferences) => {
         setIsSaving(true);
         setError('');
 
@@ -91,10 +91,6 @@ export default function NotificationSettings({ language }: { language: Language 
             }
 
             let currentSubscription = subscription;
-            if (!currentSubscription) {
-                const registration = await navigator.serviceWorker.ready;
-                currentSubscription = await registration.pushManager.getSubscription();
-            }
             if (nextPreferences.notifyMessages || nextPreferences.dailyListingReminder) {
                 const registration = await navigator.serviceWorker.ready;
                 currentSubscription = await registration.pushManager.getSubscription();
@@ -138,6 +134,55 @@ export default function NotificationSettings({ language }: { language: Language 
             setIsSaving(false);
         }
     };
+
+    const updatePreference = (key: keyof NotificationPreferences, enabled: boolean) => {
+        void savePreferences({ ...preferences, [key]: enabled });
+    };
+
+    if (promptOnMissing) {
+        const shouldPrompt = !isLoading
+            && isSupported
+            && !isPromptDismissed
+            && (!preferences.notifyMessages || !preferences.dailyListingReminder);
+
+        if (!shouldPrompt) return null;
+
+        return (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" role="presentation">
+                <section
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="push-opt-in-title"
+                    className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-dark-card"
+                >
+                    <h2 id="push-opt-in-title" className="text-xl font-bold text-gray-900 dark:text-dark-text">{t.pushOptInTitle}</h2>
+                    <p className="mt-2 text-sm text-gray-600 dark:text-dark-subtext">{t.pushOptInDescription}</p>
+                    {permission === 'denied' && (
+                        <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">{t.notificationsPermissionBlocked}</p>
+                    )}
+                    {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
+                    <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                        <button
+                            type="button"
+                            onClick={() => setIsPromptDismissed(true)}
+                            disabled={isSaving}
+                            className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-bg"
+                        >
+                            {t.notNow}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => void savePreferences({ notifyMessages: true, dailyListingReminder: true })}
+                            disabled={isSaving || permission === 'denied'}
+                            className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50"
+                        >
+                            {isSaving ? t.savingNotifications : t.enableBothNotifications}
+                        </button>
+                    </div>
+                </section>
+            </div>
+        );
+    }
 
     return (
         <section className="max-w-2xl space-y-5">

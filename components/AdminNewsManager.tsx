@@ -1,7 +1,6 @@
 import { ChangeEvent, useCallback, useEffect, useState } from 'react';
 import { NewsArticle } from '../types';
 import { Language, translations } from '../translations';
-import sampleArticleMarkdown from '../content/news/construction-materials-planning.md?raw';
 import { ChevronLeftIcon, NewspaperIcon, RefreshCwIcon } from './Icons';
 
 type AdminNewsManagerProps = {
@@ -46,6 +45,7 @@ export default function AdminNewsManager({ apiUrl, language, onBack }: AdminNews
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
+  const [invalidArticleCount, setInvalidArticleCount] = useState(0);
 
   const loadArticles = useCallback(async () => {
     setIsLoading(true);
@@ -57,11 +57,23 @@ export default function AdminNewsManager({ apiUrl, language, onBack }: AdminNews
       });
       const payload = await readApiResponse(response, t.newsBackendUnavailable);
       if (!response.ok) throw new Error(readMessage(payload) || `Request failed (${response.status}).`);
-      if (!Array.isArray(payload) || !payload.every(isNewsArticle)) throw new Error('The server returned an invalid article list.');
-      setArticles(payload);
+      if (typeof payload !== 'object' || payload === null || !('articles' in payload) || !('invalidCount' in payload)) {
+        throw new Error('The server returned an invalid article list.');
+      }
+      const result = payload as { articles: unknown; invalidCount: unknown };
+      const invalidCount = result.invalidCount;
+      if (!Array.isArray(result.articles)
+        || !result.articles.every(isNewsArticle)
+        || typeof invalidCount !== 'number'
+        || !Number.isSafeInteger(invalidCount)
+        || invalidCount < 0) {
+        throw new Error('The server returned an invalid article list.');
+      }
+      setArticles(result.articles);
+      setInvalidArticleCount(invalidCount);
       setError('');
     } catch (loadError) {
-      console.error('Failed to load construction news articles:', loadError);
+      console.error('Failed to load tenders and articles:', loadError);
       setError(loadError instanceof Error ? loadError.message : t.newsAdminLoadError);
     } finally {
       setIsLoading(false);
@@ -96,7 +108,7 @@ export default function AdminNewsManager({ apiUrl, language, onBack }: AdminNews
       if (input) input.value = '';
       await loadArticles();
     } catch (uploadError) {
-      console.error('Failed to upload construction news article:', uploadError);
+      console.error('Failed to upload Markdown article:', uploadError);
       setError(uploadError instanceof Error ? uploadError.message : t.newsArticleUploadError);
     } finally {
       setIsUploading(false);
@@ -107,11 +119,6 @@ export default function AdminNewsManager({ apiUrl, language, onBack }: AdminNews
     setSelectedFile(event.target.files?.[0] || null);
     setError('');
     setFeedback('');
-  };
-
-  const uploadSample = () => {
-    const sampleFile = new File([sampleArticleMarkdown], 'construction-materials-planning.md', { type: 'text/markdown' });
-    void uploadArticle(sampleFile);
   };
 
   return (
@@ -148,14 +155,6 @@ export default function AdminNewsManager({ apiUrl, language, onBack }: AdminNews
           </button>
         </div>
         {selectedFile && <p className="mt-2 truncate text-xs text-gray-500 dark:text-dark-subtext">{selectedFile.name}</p>}
-        <button
-          type="button"
-          disabled={isLoading || isUploading || articles.some(article => article.title === 'Planning a Better Construction Materials Purchase')}
-          onClick={uploadSample}
-          className="mt-4 text-sm font-bold text-tumbi-700 underline decoration-dotted underline-offset-4 disabled:cursor-not-allowed disabled:opacity-50 dark:text-tumbi-400"
-        >
-          {t.uploadSampleNews}
-        </button>
       </div>
 
       {error && (
@@ -163,6 +162,9 @@ export default function AdminNewsManager({ apiUrl, language, onBack }: AdminNews
           <p>{error}</p>
           <button onClick={() => void loadArticles()} className="mt-2 font-bold underline">{t.retry}</button>
         </div>
+      )}
+      {invalidArticleCount > 0 && (
+        <p role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-200">{t.newsInvalidMarkdownFiles}</p>
       )}
       {feedback && <p role="status" className="mb-4 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700 dark:border-green-900/40 dark:bg-green-950/20 dark:text-green-300">{feedback}</p>}
 

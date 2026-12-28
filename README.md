@@ -66,11 +66,15 @@ Your site will now be live and fully functional.
 
 Before deploying the backend, run `backend/database/migrations/20261227_sponsor_ads.sql` once against the Neon database. It creates the sponsor-ad table and seeds the current Tumbi address announcement. Admins can then open **Profile → Manage sponsor ads** to create, edit, activate, deactivate, and delete ads. Uploaded images are stored in the Cloudflare R2 `ads/` prefix.
 
-### Construction News
+### Tenders and Articles
 
-Run `backend/database/migrations/20261227_construction_news.sql` once against Neon before deploying the backend. The home page links to a date-sorted Construction News feed with automatic pagination and article pages. Admins can open **Profile → Manage construction news** to upload Markdown (`.md`) articles; files are stored in the Cloudflare R2 `news/` prefix and become visible in the feed after upload. The upload limit is 1 MB.
+The public feed and admin upload page read and write Markdown objects in the Cloudflare R2 `tumbi-assets` bucket under `articles/`. The backend uses the separate `ARTICLES_BUCKET` binding in `backend/wrangler.toml`, so marketplace images and ads continue using the existing `tumbiapp` bucket. Bind `ARTICLES_BUCKET` to `tumbi-assets` in the same Cloudflare account before deploying the Worker. No database migration is needed for this R2-backed feed.
 
-Use `content/news/construction-materials-planning.md` as the sample format. Its front matter requires `title`, `date` (`YYYY-MM-DD`), and `summary`; `author` is optional. Markdown is rendered without enabling raw HTML. If the news API is unavailable or the database has no published articles, the feed shows this bundled sample locally with a notice; it is not an R2 upload. The admin page includes an action to publish it to R2.
+Each `.md` object must begin with YAML front matter containing `title`, `date` (`YYYY-MM-DD`), and `summary`; `author` is optional. For example, `articles/article-example.md` starts with `---`, the fields, then a closing `---` before the Markdown body. Invalid Markdown files are skipped and reported in the feed/admin UI. Admins can upload a valid file from **Profile → Manage tenders and articles**; the file is stored in `articles/`. Markdown is rendered without enabling raw HTML, and uploads are limited to 1 MB.
+
+### PWA installation
+
+The app serves its 192×192 and 512×512 install icons from `public/assets/`, referenced by `public/manifest.webmanifest`. The install banner uses the browser's native install prompt when available and otherwise shows browser-specific Add to Home Screen/Install instructions. PWA installation depends on HTTPS and support in the user's browser; browsers may label the install option differently.
 
 ### PWA push notifications
 
@@ -85,7 +89,7 @@ npx wrangler secret put VAPID_PRIVATE_KEY --config backend/wrangler.toml
 
 `VAPID_SUBJECT` is set to the Tumbi site URL in `backend/wrangler.toml`. Deploy the backend after the migration and secrets are in place. The configured Worker cron sends listing reminders daily at 06:00 UTC (9:00 AM Ethiopia time).
 
-Users can opt in to message alerts and daily recent-listing reminders separately under **Profile → Push notification settings**. The browser will request notification permission only after a user enables an alert. Push requires HTTPS, a supported browser, and permission; iOS support requires an installed PWA on iOS 16.4 or later.
+After sign-in, the app prompts users to enable both message alerts and the daily recent-listing reminder if either is off. Users must tap **Enable both** and allow notifications in the browser; browsers do not permit sites to grant notification permission silently. The prompt can be dismissed for the current visit and appears again on the next app load until both alerts are enabled. Users can also manage the alerts separately under **Profile → Push notification settings**. Push requires HTTPS, a supported browser, and permission; iOS support requires an installed PWA on iOS 16.4 or later.
 
 ### Search engine indexing
 

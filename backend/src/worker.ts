@@ -9,6 +9,7 @@ type Bindings = {
     DATABASE_URL: string;
     JWT_SECRET: string;
     R2_BUCKET: R2Bucket;
+    ARTICLES_BUCKET: R2Bucket;
     R2_PUBLIC_URL: string;
     ADMIN_PHONE: string;
     TELEGRAM_BOT_TOKEN: string;
@@ -147,19 +148,73 @@ function createNewsSlug(title: string): string {
     return `${base}-${crypto.randomUUID().slice(0, 8)}`;
 }
 
-function serializeNewsArticle(row: any, content?: string) {
-    const publishedAt = row.published_at instanceof Date
-        ? row.published_at.toISOString().slice(0, 10)
-        : String(row.published_at).slice(0, 10);
+type NewsArticleResponse = {
+    id: string;
+    slug: string;
+    title: string;
+    summary: string;
+    author: string;
+    publishedAt: string;
+    content?: string;
+};
+
+function serializeNewsArticle(slug: string, article: ParsedNewsArticle, includeContent = false): NewsArticleResponse {
     return {
-        id: String(row.id),
-        slug: row.slug,
-        title: row.title,
-        summary: row.summary,
-        author: row.author,
-        publishedAt,
-        ...(content === undefined ? {} : { content })
+        id: slug,
+        slug,
+        title: article.title,
+        summary: article.summary,
+        author: article.author,
+        publishedAt: article.publishedAt,
+        ...(includeContent ? { content: article.content } : {})
     };
+}
+
+function articleSlugFromObjectKey(key: string): string | null {
+    if (!key.startsWith('articles/') || !key.endsWith('.md')) return null;
+    const slug = key.slice('articles/'.length, -'.md'.length);
+    return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ? slug : null;
+}
+
+async function listR2NewsArticles(bucket: R2Bucket): Promise<{ articles: NewsArticleResponse[]; invalidCount: number }> {
+    const markdownObjects: R2Object[] = [];
+    let cursor: string | undefined;
+    do {
+        const page = await bucket.list({ prefix: 'articles/', limit: 1000, ...(cursor ? { cursor } : {}) });
+        markdownObjects.push(...page.objects.filter(object => object.key.toLowerCase().endsWith('.md')));
+        cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+
+    const articles: NewsArticleResponse[] = [];
+    let invalidCount = 0;
+    for (let offset = 0; offset < markdownObjects.length; offset += 20) {
+        const batch = await Promise.all(markdownObjects.slice(offset, offset + 20).map(async object => {
+            const slug = articleSlugFromObjectKey(object.key);
+            if (!slug || object.size === 0 || object.size > MAX_NEWS_ARTICLE_SIZE) {
+                invalidCount += 1;
+                console.error(`Skipping invalid article Markdown object: ${object.key}`);
+                return null;
+            }
+
+            const storedObject = await bucket.get(object.key);
+            if (!storedObject) {
+                invalidCount += 1;
+                console.error(`Article Markdown object disappeared from R2: ${object.key}`);
+                return null;
+            }
+            const parsed = parseNewsMarkdown(await storedObject.text());
+            if ('error' in parsed) {
+                invalidCount += 1;
+                console.error(`Skipping invalid article Markdown object ${object.key}: ${parsed.error}`);
+                return null;
+            }
+            return serializeNewsArticle(slug, parsed.article);
+        }));
+        articles.push(...batch.filter((article): article is NewsArticleResponse => article !== null));
+    }
+
+    articles.sort((left, right) => right.publishedAt.localeCompare(left.publishedAt) || right.slug.localeCompare(left.slug));
+    return { articles, invalidCount };
 }
 
 const AD_IMAGE_EXTENSIONS: Record<string, string> = {
@@ -897,53 +952,37 @@ app.get('/api/news', async (c) => {
     if (!/^\d+$/.test(pageValue) || !Number.isSafeInteger(page) || page > 10000) {
         return c.json({ message: 'Invalid news page.' }, 400);
     }
-    const sql = neon(c.env.DATABASE_URL);
-    const rows = await sql`
-        SELECT id, slug, title, summary, author, published_at
-        FROM news_articles
-        ORDER BY published_at DESC, created_at DESC, id DESC
-        LIMIT ${NEWS_PAGE_SIZE + 1}
-        OFFSET ${page * NEWS_PAGE_SIZE}
-    `;
-    const hasMore = rows.length > NEWS_PAGE_SIZE;
+    const result = await listR2NewsArticles(c.env.ARTICLES_BUCKET);
+    const start = page * NEWS_PAGE_SIZE;
     c.header('Cache-Control', 'public, max-age=60');
     return c.json({
-        articles: rows.slice(0, NEWS_PAGE_SIZE).map(row => serializeNewsArticle(row)),
-        hasMore
+        articles: result.articles.slice(start, start + NEWS_PAGE_SIZE),
+        hasMore: start + NEWS_PAGE_SIZE < result.articles.length,
+        invalidCount: result.invalidCount
     });
 });
 
 app.get('/api/news/:slug', async (c) => {
     const slug = c.req.param('slug');
-    const sql = neon(c.env.DATABASE_URL);
-    const rows = await sql`
-        SELECT id, slug, title, summary, author, published_at, object_key
-        FROM news_articles
-        WHERE slug = ${slug}
-        LIMIT 1
-    `;
-    if (!rows.length || typeof rows[0].object_key !== 'string' || !rows[0].object_key.startsWith('news/')) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return c.json({ message: 'Article not found.' }, 404);
+    const object = await c.env.ARTICLES_BUCKET.get(`articles/${slug}.md`);
+    if (!object) {
         return c.json({ message: 'Article not found.' }, 404);
     }
-    const object = await c.env.R2_BUCKET.get(rows[0].object_key);
-    if (!object) {
-        console.error(`Construction news article is missing from R2: ${slug}`);
-        return c.json({ message: 'Article content is unavailable.' }, 503);
+    if (object.size === 0 || object.size > MAX_NEWS_ARTICLE_SIZE) {
+        return c.json({ message: 'Article content is invalid or too large.' }, 422);
     }
+    const parsed = parseNewsMarkdown(await object.text());
+    if ('error' in parsed) return c.json({ message: parsed.error }, 422);
     c.header('Cache-Control', 'public, max-age=60');
-    return c.json(serializeNewsArticle(rows[0], await object.text()));
+    return c.json(serializeNewsArticle(slug, parsed.article, true));
 });
 
 app.get('/api/admin/news', async (c) => {
     if (!c.get('user')?.isAdmin) return c.json({ message: 'Not authorized' }, 403);
-    const sql = neon(c.env.DATABASE_URL);
-    const rows = await sql`
-        SELECT id, slug, title, summary, author, published_at
-        FROM news_articles
-        ORDER BY published_at DESC, created_at DESC, id DESC
-    `;
+    const result = await listR2NewsArticles(c.env.ARTICLES_BUCKET);
     c.header('Cache-Control', 'no-store');
-    return c.json(rows.map(row => serializeNewsArticle(row)));
+    return c.json(result);
 });
 
 app.post('/api/admin/news', async (c) => {
@@ -961,29 +1000,14 @@ app.post('/api/admin/news', async (c) => {
     if ('error' in parsed) return c.json({ message: parsed.error }, 400);
 
     const slug = createNewsSlug(parsed.article.title);
-    const objectKey = `news/${slug}.md`;
-    await c.env.R2_BUCKET.put(objectKey, markdown, {
+    const objectKey = `articles/${slug}.md`;
+    await c.env.ARTICLES_BUCKET.put(objectKey, markdown, {
         httpMetadata: {
             contentType: 'text/markdown; charset=utf-8',
-            cacheControl: 'private, no-store'
+            cacheControl: 'public, max-age=60'
         }
     });
-    try {
-        const sql = neon(c.env.DATABASE_URL);
-        const rows = await sql`
-            INSERT INTO news_articles (slug, title, summary, author, published_at, object_key)
-            VALUES (${slug}, ${parsed.article.title}, ${parsed.article.summary}, ${parsed.article.author}, CAST(${parsed.article.publishedAt} AS DATE), ${objectKey})
-            RETURNING id, slug, title, summary, author, published_at
-        `;
-        return c.json({ article: serializeNewsArticle(rows[0]) }, 201);
-    } catch (error) {
-        try {
-            await c.env.R2_BUCKET.delete(objectKey);
-        } catch (cleanupError) {
-            console.error('Failed to remove news article from R2 after database insert failed:', cleanupError);
-        }
-        throw error;
-    }
+    return c.json({ article: serializeNewsArticle(slug, parsed.article) }, 201);
 });
 
 app.get('/api/admin/ads', async (c) => {
