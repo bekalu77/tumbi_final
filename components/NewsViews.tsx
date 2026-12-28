@@ -3,7 +3,9 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { NewsArticle } from '../types';
 import { Language, translations } from '../translations';
-import { ChevronLeftIcon, NewspaperIcon, RefreshCwIcon } from './Icons';
+import { ChevronLeftIcon, NewspaperIcon, RefreshCwIcon, ShareIcon } from './Icons';
+import { Share } from '@capacitor/share';
+import { setPageSeo } from '../src/seo';
 
 type NewsViewsProps = {
   apiUrl: string;
@@ -216,6 +218,41 @@ export function NewsArticleView({ apiUrl, language, slug, onBack }: NewsArticleV
     void loadArticle();
   }, [loadArticle, slug]);
 
+  useEffect(() => {
+    if (!article) return;
+    const url = `${window.location.origin}/news/${encodeURIComponent(article.slug)}`;
+    setPageSeo({
+      title: `${article.title} | Tumbi`,
+      description: article.summary,
+      url,
+      type: 'article',
+      structuredData: {
+        '@context': 'https://schema.org',
+        '@type': 'NewsArticle',
+        headline: article.title,
+        description: article.summary,
+        datePublished: article.publishedAt,
+        author: { '@type': 'Person', name: article.author },
+        mainEntityOfPage: url
+      }
+    });
+  }, [article]);
+
+  const handleShare = async () => {
+    if (!article) return;
+    const url = `${window.location.origin}/news/${encodeURIComponent(article.slug)}`;
+    try {
+      await Share.share({
+        title: article.title,
+        text: article.summary,
+        url,
+        dialogTitle: t.shareArticle
+      });
+    } catch (error) {
+      console.error('Article sharing failed:', error);
+    }
+  };
+
   return (
     <article className="mx-auto max-w-4xl pb-24">
       <button onClick={onBack} className="mb-5 inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-bold text-gray-600 transition hover:bg-gray-100 dark:text-dark-text dark:hover:bg-dark-bg">
@@ -232,8 +269,21 @@ export function NewsArticleView({ apiUrl, language, slug, onBack }: NewsArticleV
       {!isLoading && article && (
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-8 dark:border-dark-border dark:bg-dark-card">
           <header className="mb-8 border-b border-gray-100 pb-6 dark:border-dark-border">
-            <time className="text-sm font-bold text-tumbi-700 dark:text-tumbi-400">{formatDate(article.publishedAt, language)}</time>
-            <h1 className="mt-3 text-3xl font-black leading-tight text-gray-900 dark:text-dark-text sm:text-4xl">{article.title}</h1>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <time className="text-sm font-bold text-tumbi-700 dark:text-tumbi-400">{formatDate(article.publishedAt, language)}</time>
+                <h1 className="mt-3 text-3xl font-black leading-tight text-gray-900 dark:text-dark-text sm:text-4xl">{article.title}</h1>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleShare()}
+                aria-label={t.shareArticle}
+                className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-gray-200 px-4 py-2 text-sm font-bold text-gray-700 transition hover:bg-gray-50 dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-bg"
+              >
+                <ShareIcon className="h-5 w-5" />
+                <span>{t.shareArticle}</span>
+              </button>
+            </div>
             <p className="mt-4 text-lg leading-7 text-gray-600 dark:text-dark-subtext">{article.summary}</p>
             <p className="mt-4 text-sm font-semibold text-gray-500 dark:text-dark-subtext">{article.author}</p>
           </header>

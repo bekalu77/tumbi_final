@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/news/:slug",
+      "destination": "/api/news-preview/:slug"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "https://tumbi-backend.bekalu77.workers.dev/sitemap.xml"
     },

@@ -3,6 +3,7 @@ type PageSeo = {
   description: string;
   url: string;
   image?: string;
+  type?: 'website' | 'article';
   structuredData?: Record<string, unknown>;
 };
 
@@ -16,13 +17,13 @@ function setMeta(attribute: 'name' | 'property', key: string, value: string) {
   tag.content = value;
 }
 
-export function setPageSeo({ title, description, url, image, structuredData }: PageSeo) {
+export function setPageSeo({ title, description, url, image, type, structuredData }: PageSeo) {
   document.title = title;
   setMeta('name', 'description', description);
   setMeta('property', 'og:title', title);
   setMeta('property', 'og:description', description);
   setMeta('property', 'og:url', url);
-  setMeta('property', 'og:type', 'website');
+  setMeta('property', 'og:type', type || 'website');
   setMeta('property', 'og:image', image || 'https://pub-f4faac6ec4e94df08e2c56afbf983bf1.r2.dev/icon-512.png');
   setMeta('name', 'twitter:card', 'summary_large_image');
   setMeta('name', 'twitter:title', title);

@@ -141,6 +141,31 @@ export default function App() {
     window.history.replaceState({}, '', `${window.location.origin}/`);
   };
 
+  const openNewsArticle = (slug: string, pushState = true) => {
+    setSelectedNewsSlug(slug);
+    setViewState('news-article');
+    if (pushState) {
+      window.history.pushState({ newsSlug: slug }, '', `/news/${encodeURIComponent(slug)}`);
+    }
+  };
+
+  const closeNewsArticle = () => {
+    setViewState('news');
+    window.history.replaceState({}, '', '/news');
+  };
+
+  const openNewsList = (pushState = true) => {
+    setViewState('news');
+    if (pushState && window.location.pathname !== '/news') {
+      window.history.pushState({}, '', '/news');
+    }
+  };
+
+  const closeNewsList = () => {
+    setViewState('home');
+    window.history.replaceState({}, '', '/');
+  };
+
   const handleIncomingUrl = useCallback((urlStr: string) => {
     try {
         const url = new URL(urlStr);
@@ -165,7 +190,13 @@ export default function App() {
 
         // Handle hierarchical path like /mainCategory/subCategory/slug or /listing/slug or /seller/id
         const pathSegments = url.pathname.split('/').filter(Boolean);
-        if (pathSegments.length >= 3) {
+        if (pathSegments.length === 1 && pathSegments[0] === 'news') {
+            openNewsList(false);
+            return;
+        } else if (pathSegments.length === 2 && pathSegments[0] === 'news') {
+            openNewsArticle(pathSegments[1], false);
+            return;
+        } else if (pathSegments.length >= 3) {
             // e.g. /tool_and_equipment/hand_powertools/handjigsaw001
             const slug = pathSegments[2];
             if (slug) { openListing(slug, false); return; }
@@ -278,8 +309,11 @@ export default function App() {
         const url = new URL(window.location.href);
         const listingId = url.searchParams.get('listing') || event.state?.listingId;
         const sellerId = url.searchParams.get('seller') || event.state?.sellerId;
-        if (listingId) { openListing(listingId, false); }
+        const newsMatch = url.pathname.match(/^\/news\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/);
+        if (url.pathname === '/news') { openNewsList(false); }
+        else if (listingId) { openListing(listingId, false); }
         else if (sellerId) { setSelectedListingId(null); openVendor(sellerId, false); }
+        else if (newsMatch) { openNewsArticle(newsMatch[1], false); }
         else { setViewState('home'); setSelectedListingId(null); setSelectedVendorId(null); }
     };
     window.addEventListener('popstate', handlePopState);
@@ -288,6 +322,7 @@ export default function App() {
 
   useEffect(() => {
     if (viewState === 'vendor-profile') return;
+    if (viewState === 'news-article') return;
     const isShowingListing = viewState === 'details' || (viewState === 'chat-conversation' && chatReturnView === 'details');
     const listing = isShowingListing
       ? listings.find(item => String(item.id) === selectedListingId)
@@ -601,8 +636,8 @@ export default function App() {
       else if (viewState === 'details') closeListing();
       else if (viewState === 'admin-ads') setViewState('profile');
       else if (viewState === 'admin-news') setViewState('profile');
-      else if (viewState === 'news-article') setViewState('news');
-      else if (viewState === 'news') setViewState('home');
+      else if (viewState === 'news-article') closeNewsArticle();
+      else if (viewState === 'news') closeNewsList();
       else if (viewState !== 'home') setViewState('home');
       else {
         const now = Date.now();
@@ -906,7 +941,7 @@ export default function App() {
                     <div className="flex-1 min-w-0 min-h-[500px]">
                         <div className="mb-4 flex justify-end">
                             <button
-                                onClick={() => setViewState('news')}
+                                onClick={() => openNewsList()}
                                 className="inline-flex items-center gap-2 rounded-xl border border-tumbi-200 bg-white px-4 py-2.5 text-sm font-bold text-tumbi-700 shadow-sm transition hover:bg-tumbi-50 dark:border-tumbi-900/50 dark:bg-dark-card dark:text-tumbi-400 dark:hover:bg-dark-bg"
                             >
                                 <NewspaperIcon className="h-5 w-5" />
@@ -1035,8 +1070,8 @@ export default function App() {
                 <NewsListView
                     apiUrl={API_URL}
                     language={language}
-                    onBack={() => setViewState('home')}
-                    onOpenArticle={(slug) => { setSelectedNewsSlug(slug); setViewState('news-article'); }}
+                    onBack={closeNewsList}
+                    onOpenArticle={openNewsArticle}
                 />
             )}
             {viewState === 'news-article' && selectedNewsSlug && (
@@ -1044,7 +1079,7 @@ export default function App() {
                     apiUrl={API_URL}
                     language={language}
                     slug={selectedNewsSlug}
-                    onBack={() => setViewState('news')}
+                    onBack={closeNewsArticle}
                 />
             )}
             {(viewState === 'messages' || (viewState === 'chat-conversation' && chatReturnView === 'messages')) && user && <MessagesView user={user} onOpenChat={(session) => { setTotalUnreadMessages(count => Math.max(0, count - (session.unreadCount || 0))); setActiveChat(session); setChatReturnView('messages'); setViewState('chat-conversation'); }} onUnreadCountChange={setTotalUnreadMessages} language={language} />}
