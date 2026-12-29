@@ -15,6 +15,7 @@ import LanguageToggle from './components/LanguageToggle';
 import { translations, Language } from './translations';
 import { App as CapApp } from '@capacitor/app';
 import { setPageSeo } from './src/seo';
+import { getListingPath } from './src/listingUrl';
 
 // Ensure API_URL is strictly from environment or local dev
 const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
@@ -131,7 +132,7 @@ export default function App() {
     setSelectedVendorId(vendorId);
     setViewState('vendor-profile');
     if (pushState) {
-      window.history.pushState({ sellerId: vendorId }, '', `${window.location.origin}${window.location.pathname}?seller=${encodeURIComponent(vendorId)}`);
+      window.history.pushState({ sellerId: vendorId }, '', `/seller/${encodeURIComponent(vendorId)}`);
     }
   };
 
@@ -172,7 +173,12 @@ export default function App() {
         const listingParam = url.searchParams.get('listing');
         if (listingParam) { openListing(listingParam, false); return; }
         const sellerParam = url.searchParams.get('seller');
-        if (sellerParam) { setSelectedListingId(null); openVendor(sellerParam, false); return; }
+        if (sellerParam) {
+          window.history.replaceState({ sellerId: sellerParam }, '', `/seller/${encodeURIComponent(sellerParam)}`);
+          setSelectedListingId(null);
+          openVendor(sellerParam, false);
+          return;
+        }
 
         const notificationDestination = url.searchParams.get('open');
         if (notificationDestination === 'messages') {
@@ -201,7 +207,7 @@ export default function App() {
             const slug = pathSegments[2];
             if (slug) { openListing(slug, false); return; }
         } else if (pathSegments.length === 2) {
-            if (pathSegments[0] === 'listing' && pathSegments[1]) {
+            if ((pathSegments[0] === 'listing' || pathSegments[0] === 'listings') && pathSegments[1]) {
                 openListing(pathSegments[1], false);
                 return;
             } else if (pathSegments[0] === 'seller' && pathSegments[1]) {
@@ -259,10 +265,7 @@ export default function App() {
     if (pushState) {
         const targetListing = listings.find(l => String(l.id) === String(targetId));
         if (targetListing) {
-            const mainCat = (targetListing.mainCategory || targetListing.main_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
-            const subCat = (targetListing.subCategory || targetListing.sub_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
-            const slug = targetListing.shareSlug || targetListing.share_slug || targetId;
-            window.history.pushState({ listingId: targetId }, '', `${window.location.origin}/${encodeURIComponent(mainCat)}/${encodeURIComponent(subCat)}/${encodeURIComponent(slug)}`);
+            window.history.pushState({ listingId: targetId }, '', getListingPath(targetListing));
         }
     }
 
@@ -281,6 +284,13 @@ export default function App() {
                 sellerId: data.sellerId || String(data.user_id || ''),
                 shareSlug: data.shareSlug || data.share_slug || ''
             };
+            const canonicalPath = getListingPath(formatted);
+            const currentPath = `${window.location.pathname}${window.location.search}`;
+            if (pushState && !listings.some(l => String(l.id) === String(formatted.id))) {
+                window.history.pushState({ listingId: formatted.id }, '', canonicalPath);
+            } else if (currentPath !== canonicalPath) {
+                window.history.replaceState({ listingId: formatted.id }, '', canonicalPath);
+            }
             setSelectedListingId(String(formatted.id));
             setListings(prev => {
                 const exists = prev.find(l => String(l.id) === String(formatted.id));
@@ -309,11 +319,15 @@ export default function App() {
         const url = new URL(window.location.href);
         const listingId = url.searchParams.get('listing') || event.state?.listingId;
         const sellerId = url.searchParams.get('seller') || event.state?.sellerId;
+        const pathSegments = url.pathname.split('/').filter(Boolean);
         const newsMatch = url.pathname.match(/^\/news\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/);
         if (url.pathname === '/news') { openNewsList(false); }
         else if (listingId) { openListing(listingId, false); }
         else if (sellerId) { setSelectedListingId(null); openVendor(sellerId, false); }
         else if (newsMatch) { openNewsArticle(newsMatch[1], false); }
+        else if (pathSegments.length === 2 && pathSegments[0] === 'seller') { setSelectedListingId(null); openVendor(pathSegments[1], false); }
+        else if (pathSegments.length === 2 && (pathSegments[0] === 'listing' || pathSegments[0] === 'listings')) { openListing(pathSegments[1], false); }
+        else if (pathSegments.length >= 3) { openListing(pathSegments[2], false); }
         else { setViewState('home'); setSelectedListingId(null); setSelectedVendorId(null); }
     };
     window.addEventListener('popstate', handlePopState);
@@ -336,10 +350,7 @@ export default function App() {
       return;
     }
 
-    const mainCat = (listing.mainCategory || listing.main_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
-    const subCat = (listing.subCategory || listing.sub_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
-    const slug = listing.shareSlug || listing.share_slug || listing.id;
-    const url = `https://www.tumbi.com.et/${encodeURIComponent(mainCat)}/${encodeURIComponent(subCat)}/${encodeURIComponent(slug)}`;
+    const url = `https://www.tumbi.com.et${getListingPath(listing)}`;
     const sellerName = listing.sellerCompanyName || listing.sellerName;
     const description = [listing.description, listing.location, sellerName && `Sold by ${sellerName}`]
       .filter(Boolean)
@@ -351,7 +362,8 @@ export default function App() {
       '@type': listing.sellerCompanyName ? 'Organization' : 'Person',
       name: sellerName
     };
-    const structuredData: Record<string, unknown> = {
+    const price = Number(listing.price);
+    const structuredData: Record<string, unknown> | undefined = isService || (Number.isFinite(price) && price > 0) ? {
       '@context': 'https://schema.org',
       '@type': isService ? 'Service' : 'Product',
       name: listing.title,
@@ -359,14 +371,14 @@ export default function App() {
       category: listing.subCategory || listing.sub_category || mainCategory,
       image: listing.imageUrls?.[0] || undefined,
       url,
-      ...(isService ? { provider: seller } : listing.price > 0 ? { offers: {
+      ...(isService ? { provider: seller } : price > 0 ? { offers: {
         '@type': 'Offer',
         priceCurrency: 'ETB',
-        price: listing.price,
+        price,
         availability: 'https://schema.org/InStock',
         seller
       }} : {})
-    };
+    } : undefined;
     setPageSeo({
       title: `${listing.title} | Tumbi`,
       description: description || 'View this construction marketplace listing on Tumbi.',

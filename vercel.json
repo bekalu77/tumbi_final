@@ -1,6 +1,36 @@
 {
   "rewrites": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "seller",
+          "value": "(?<sellerId>[0-9]+)"
+        }
+      ],
+      "destination": "https://tumbi-backend.bekalu77.workers.dev/redirect/seller/:sellerId"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "listing",
+          "value": "(?<listingSlug>.*)"
+        }
+      ],
+      "destination": "https://tumbi-backend.bekalu77.workers.dev/listing/:listingSlug"
+    },
+    {
+      "source": "/listing/:slug",
+      "destination": "https://tumbi-backend.bekalu77.workers.dev/listing/:slug"
+    },
+    {
+      "source": "/listings/:slug",
+      "destination": "https://tumbi-backend.bekalu77.workers.dev/listing/:slug"
+    },
+    {
       "source": "/news/:slug",
       "destination": "/api/news-preview/:slug"
     },

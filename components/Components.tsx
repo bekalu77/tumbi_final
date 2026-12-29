@@ -6,6 +6,7 @@ import { getCategories, getSubCategories, getMeasurementUnits, getCities, getUni
 import { translations, Language } from '../translations';
 import { Share } from '@capacitor/share';
 import { setPageSeo } from '../src/seo';
+import { getListingPath } from '../src/listingUrl';
 import NotificationSettings from './NotificationSettings';
 
 const API_URL = import.meta.env.VITE_API_URL || "https://tumbi-backend.bekalu77.workers.dev";
@@ -395,7 +396,7 @@ export const ListingCard = memo(({ listing, onClick, isSaved = false, onToggleSa
             )}
         </div>
         <div className="p-1.5">
-          <h3 className="font-medium text-xs text-gray-800 dark:text-dark-text line-clamp-1 leading-tight">{listing.title}</h3>
+          <h3 className="font-medium text-xs text-gray-800 dark:text-dark-text line-clamp-1 leading-tight"><a href={getListingPath(listing)} onClick={event => { event.stopPropagation(); if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return; event.preventDefault(); onClick(); }}>{listing.title}</a></h3>
           <p className="text-sm font-black text-tumbi-600 dark:text-tumbi-400 mt-0.5">{t.currency} {listing.price.toLocaleString()} <span className="text-[10px] font-normal text-gray-500 dark:text-dark-subtext">/{getUnitDisplay(listing.unit, language)}</span></p>
           <div className="text-[9px] text-gray-500 dark:text-dark-subtext mt-1 space-y-0.5">
             <div className="flex items-center"><MapPinIcon className="w-2.5 h-2.5 mr-1 flex-shrink-0" /><span className="truncate">{listing.location}</span></div>
@@ -484,7 +485,7 @@ export const RecentlyAddedSection = ({ listings, onOpenListing, language }: {
                                     {t.currency} {item.price.toLocaleString()}
                                 </p>
                                 <h3 className="text-[9px] font-medium text-gray-700 dark:text-dark-text line-clamp-1 leading-tight mt-0.5">
-                                    {item.title}
+                                    <a href={getListingPath(item)} onClick={event => { event.stopPropagation(); if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return; event.preventDefault(); onOpenListing(String(item.id)); }}>{item.title}</a>
                                 </h3>
                             </div>
                         </div>
@@ -1042,24 +1043,7 @@ export const VendorProfileView = ({ vendorId, listings, onBack, onOpenListing, l
                 url,
                 image: vendorImage || undefined,
                 telephone: vendorPhone || undefined,
-                areaServed: { '@type': 'Country', name: 'Ethiopia' },
-                hasOfferCatalog: {
-                    '@type': 'OfferCatalog',
-                    name: `${name} listings`,
-                    itemListElement: vendorListings.slice(0, 20).map(listing => {
-                        const mainCat = (listing.mainCategory || listing.main_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
-                        const subCat = (listing.subCategory || listing.sub_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
-                        const slug = listing.shareSlug || listing.share_slug || listing.id;
-                        return {
-                            '@type': 'Offer',
-                            itemOffered: {
-                                '@type': (listing.mainCategory || listing.main_category || '').toLowerCase().includes('service') ? 'Service' : 'Product',
-                                name: listing.title,
-                                url: `https://www.tumbi.com.et/${encodeURIComponent(mainCat)}/${encodeURIComponent(subCat)}/${encodeURIComponent(slug)}`
-                            }
-                        };
-                    })
-                }
+                areaServed: { '@type': 'Country', name: 'Ethiopia' }
             }
         });
     }, [firstListing, vendorCompanyName, vendorImage, vendorListings, vendorId, vendorLocation, vendorName, vendorPhone]);
@@ -1221,7 +1205,7 @@ export const SavedView = ({ listings, onOpen, savedIds, onToggleSave, language }
 // --- Company Search Card ---
 export const CompanyCard = ({ company, onClick, language }: { company: CompanySummary; onClick: () => void; language: Language }) => {
     return (
-        <button onClick={onClick} className="w-full text-left bg-white dark:bg-dark-card border border-gray-100 dark:border-dark-border rounded-2xl p-4 shadow-sm hover:border-tumbi-300 dark:hover:border-tumbi-700 hover:shadow-md transition-all group">
+        <a href={`/seller/${encodeURIComponent(company.id)}`} onClick={event => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return; event.preventDefault(); onClick(); }} className="block w-full text-left bg-white dark:bg-dark-card border border-gray-100 dark:border-dark-border rounded-2xl p-4 shadow-sm hover:border-tumbi-300 dark:hover:border-tumbi-700 hover:shadow-md transition-all group">
             <div className="flex items-center gap-3">
                 <Avatar src={company.image} name={company.name} size="lg" />
                 <div className="min-w-0 flex-1">
@@ -1234,7 +1218,7 @@ export const CompanyCard = ({ company, onClick, language }: { company: CompanySu
                 </div>
                 <ChevronRightIcon className="w-5 h-5 text-gray-300 group-hover:text-tumbi-500 group-hover:translate-x-0.5 transition-all" />
             </div>
-        </button>
+        </a>
     );
 };
 
@@ -1672,10 +1656,7 @@ export const DetailView = ({ listing, onBack, isSaved, onToggleSave, user, onEdi
     // Share logic
     const handleShare = async () => {
         try {
-            const mainCat = (safeListing.mainCategory || safeListing.main_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
-            const subCat = (safeListing.subCategory || safeListing.sub_category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_');
-            const slug = safeListing.shareSlug || safeListing.share_slug || safeListing.id;
-            const shareUrl = `${window.location.origin}/${encodeURIComponent(mainCat)}/${encodeURIComponent(subCat)}/${encodeURIComponent(slug)}`;
+            const shareUrl = `${window.location.origin}${getListingPath(safeListing)}`;
             await Share.share({
                 title: safeListing.title,
                 text: `${safeListing.title} - ${t.currency} ${safeListing.price.toLocaleString()}\nCheck this out on Tumbi!`,

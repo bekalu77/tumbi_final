@@ -95,6 +95,10 @@ After sign-in, the app prompts users to enable both message alerts and the daily
 
 The site publishes a dynamic sitemap at `https://www.tumbi.com.et/sitemap.xml`, including active listing and seller pages, and references it from `robots.txt`. After deploying both the frontend and backend, submit that sitemap URL in Google Search Console and Bing Webmaster Tools. Listing and seller pages expose crawlable page content and structured data; indexing and ranking remain controlled by each search engine.
 
+Legacy `?listing=` and `/listing(s)/:slug` URLs redirect to their clean category URLs, while `?seller=` redirects to `/seller/:id`. Listing cards expose crawlable links to the clean URLs, and the sitemap excludes query URLs and the Merchant Center feed.
+
+Before deploying the backend category validation, run `backend/database/migrations/20261229_listing_category_defaults.sql` once against Neon. It assigns `other/misc` to existing listings missing either category and prevents future database rows from omitting them. Product structured data is emitted only when a listing has a positive price; seller pages link to their listings without duplicating incomplete Product markup. Submit the sitemap in Search Console and request indexing for priority listing URLs; Google does not guarantee indexing or search placement.
+
 ## Local Development
 
 - **Backend:** `cd backend`, run `npm install`, then `npm run dev`.
