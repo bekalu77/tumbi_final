@@ -4,6 +4,7 @@ import { neon } from '@neondatabase/serverless';
 import bcrypt from 'bcryptjs';
 import { sign, verify } from 'hono/jwt';
 import { buildPushPayload, type PushSubscription as WebPushSubscription, type VapidKeys } from '@block65/webcrypto-web-push';
+import { ingestTelegramTenderPosts } from './telegramTenderIngestion.js';
 
 type Bindings = {
     DATABASE_URL: string;
@@ -13,6 +14,7 @@ type Bindings = {
     R2_PUBLIC_URL: string;
     ADMIN_PHONE: string;
     TELEGRAM_BOT_TOKEN: string;
+    GEMINI_API_KEY?: string;
     VAPID_PUBLIC_KEY: string;
     VAPID_PRIVATE_KEY: string;
     VAPID_SUBJECT: string;
@@ -1782,6 +1784,11 @@ export default {
                 await sendDailyListingReminders(env);
             } catch (error) {
                 console.error('Daily listing reminders failed:', error);
+            }
+            try {
+                await ingestTelegramTenderPosts(env.ARTICLES_BUCKET, env.GEMINI_API_KEY, parseNewsMarkdown);
+            } catch (error) {
+                console.error('Daily Telegram tender ingestion failed:', error);
             }
             return;
         }

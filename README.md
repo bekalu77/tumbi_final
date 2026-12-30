@@ -72,6 +72,15 @@ The public feed and admin upload page read and write Markdown objects in the Clo
 
 Each `.md` object must begin with YAML front matter containing `title`, `date` (`YYYY-MM-DD`), and `summary`; `author`, `image`, and `type` are optional. Set `image` to an absolute HTTPS URL for the article’s social preview image, or omit it to use the first embedded Markdown image. Set `type: tender` or `type: news` to categorize it as a tender or news item. Missing or any other `type` value defaults to `article`, so existing Markdown files remain articles. The news page has an **All / Articles / News / Tenders** filter. See [content/news/sample-tender.md](./content/news/sample-tender.md) for a sample; it is a template and is not published unless uploaded. Admins can upload a valid file from **Profile → Manage tenders and articles**; the file is stored in `articles/`. Markdown is rendered without enabling raw HTML, and uploads are limited to 1 MB.
 
+The daily Cloudflare Worker job also checks the public Telegram channel `@constructiontenders`, summarizes new tender posts with Gemini, and publishes valid, non-expired tenders to `articles/`. On its first run it records the latest channel post as a starting point and does not import historical posts. It stores its cursor separately in the R2 bucket at `automation/telegram-constructiontenders.json`; the same Telegram post is not processed twice, and repeated tenders with the same reference/title update the existing automated article. It processes up to 10 new posts per run and skips posts more than 30 days old. To enable it, add a Gemini API key as a Worker secret and deploy the backend:
+
+```bash
+npx wrangler secret put GEMINI_API_KEY --config backend/wrangler.toml
+npm run deploy:backend
+```
+
+The existing daily cron runs at 06:00 UTC (9:00 AM Ethiopia time). The Telegram channel is read from its public web preview; no Telegram bot access to that channel is required. Gemini API quota or charges may apply. AI-generated tender details can be wrong or become outdated, so bidders should verify the source post and official procurement documents before acting. Check Cloudflare Worker logs for fetch, summarization, or publishing errors.
+
 ### PWA installation
 
 The app serves its 192×192 and 512×512 install icons from `public/assets/`, referenced by `public/manifest.webmanifest`. The install banner uses the browser's native install prompt when available and otherwise shows browser-specific Add to Home Screen/Install instructions. PWA installation depends on HTTPS and support in the user's browser; browsers may label the install option differently.
