@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="90" y1="40" x2="1500" y2="860" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#17304A"/>
+      <stop offset=".56" stop-color="#326C79"/>
+      <stop offset="1" stop-color="#D89149"/>
+    </linearGradient>
+    <linearGradient id="machine" x1="440" y1="390" x2="1170" y2="765" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F4C56F"/>
+      <stop offset="1" stop-color="#DB843D"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1600v900H0z"/>
+  <circle cx="1265" cy="200" r="92" fill="#F5D181" opacity=".82"/>
+  <path d="m0 630 300-190 240 160 270-190 290 190 220-145 280 160v285H0z" fill="#315C5D" opacity=".78"/>
+  <path d="M0 745h1600v155H0z" fill="#203E43"/>
+  <path d="M300 747c0-137 111-248 248-248s248 111 248 248" stroke="#F0BE67" stroke-width="13" opacity=".8"/>
+  <path d="M804 747c0-137 111-248 248-248s248 111 248 248" stroke="#F0BE67" stroke-width="13" opacity=".8"/>
+  <path d="M390 705h722l-65-175H650l-78-101H427l-54 157-85 58 20 61z" fill="url(#machine)" stroke="#FFE1A0" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M438 447h130l81 104H409z" fill="#8AC1C0" stroke="#FFE1A0" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M650 530h369M615 580h493" stroke="#B66738" stroke-width="13" opacity=".8"/>
+  <circle cx="548" cy="744" r="88" fill="#172C35" stroke="#E9B95F" stroke-width="18"/>
+  <circle cx="548" cy="744" r="35" fill="#87A89D"/>
+  <circle cx="1035" cy="744" r="88" fill="#172C35" stroke="#E9B95F" stroke-width="18"/>
+  <circle cx="1035" cy="744" r="35" fill="#87A89D"/>
+  <path d="m1096 548 147-105 123 26-31 70-132-8-53 93" stroke="#F5C76F" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m1355 469 110 38-41 65-121-28" fill="#D78442" stroke="#FFE1A0" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M124 755h230m835 75h245" stroke="#F4CF82" stroke-width="7" stroke-dasharray="24 20" opacity=".6"/>
+</svg>

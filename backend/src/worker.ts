@@ -115,6 +115,18 @@ function findFirstMarkdownImage(content: string): string | undefined {
     return match?.[1] || match?.[2];
 }
 
+function getTenderImage(title: string, summary: string, content: string): string {
+    const text = `${title} ${summary} ${content}`.toLowerCase();
+    const image = /\b(potato|agricultur|farm|irrigat|greenhouse|grain|crop|livestock)\b/.test(text)
+        ? 'tender-agriculture.svg'
+        : /\b(road|bridge|culvert|pavement|asphalt|drainage|water supply)\b/.test(text)
+            ? 'tender-infrastructure.svg'
+            : /\b(supply|equipment|machinery|vehicle|generator|solar|furniture|computer)\b/.test(text)
+                ? 'tender-equipment.svg'
+                : 'tender-construction.svg';
+    return `${SITE_ORIGIN}/assets/news/${image}`;
+}
+
 function parseNewsMarkdown(markdown: string): { article: ParsedNewsArticle } | { error: string } {
     const match = markdown.replace(/^\uFEFF/, '').match(/^---\r?\n([\s\S]*?)\r?\n---\s*(?:\r?\n|$)([\s\S]*)$/);
     if (!match) return { error: 'Add YAML front matter between --- lines before the article.' };
@@ -136,7 +148,9 @@ function parseNewsMarkdown(markdown: string): { article: ParsedNewsArticle } | {
     const content = match[2].trim();
     const typeValue = fields.type?.trim().toLowerCase();
     const type: ParsedNewsArticle['type'] = typeValue === 'tender' || typeValue === 'news' ? typeValue : 'article';
-    const imageSource = fields.image?.trim() || findFirstMarkdownImage(content);
+    const imageSource = fields.image?.trim()
+        || findFirstMarkdownImage(content)
+        || (type === 'tender' ? getTenderImage(title, summary, content) : undefined);
     let image: string | undefined;
     const parsedDate = new Date(`${publishedAt}T00:00:00.000Z`);
     if (!title || title.length > 160) return { error: 'Article title is required and must be 160 characters or fewer.' };

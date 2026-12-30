@@ -5,6 +5,10 @@ const API_URL = import.meta.env.VITE_API_URL || (window.location.hostname === 'l
     ? 'http://localhost:8787'
     : 'https://tumbi-backend.bekalu77.workers.dev');
 
+const getPromptResponseKey = (userId?: string) => `tumbi:notification-prompt-responded:${userId || 'device'}`;
+
+const hasAnsweredBrowserPermission = (permission: NotificationPermission): boolean => permission === 'granted' || permission === 'denied';
+
 type NotificationPreferences = {
     notifyMessages: boolean;
     dailyListingReminder: boolean;
@@ -24,7 +28,7 @@ const getResponseMessage = async (response: Response, fallback: string): Promise
     return data?.message || fallback;
 };
 
-export default function NotificationSettings({ language, promptOnMissing = false }: { language: Language; promptOnMissing?: boolean }) {
+export default function NotificationSettings({ language, promptOnMissing = false, userId }: { language: Language; promptOnMissing?: boolean; userId?: string }) {
     const t = translations[language];
     const [preferences, setPreferences] = useState<NotificationPreferences>({
         notifyMessages: false,
@@ -35,7 +39,15 @@ export default function NotificationSettings({ language, promptOnMissing = false
     const [isSupported, setIsSupported] = useState(true);
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
-    const [isPromptDismissed, setIsPromptDismissed] = useState(false);
+    const [isPromptDismissed, setIsPromptDismissed] = useState(() => {
+        if (!promptOnMissing) return false;
+        try {
+            return localStorage.getItem(getPromptResponseKey(userId)) === 'true';
+        } catch (storageError) {
+            console.error('Failed to read notification prompt response:', storageError);
+            return false;
+        }
+    });
     const [error, setError] = useState('');
 
     useEffect(() => {
@@ -139,10 +151,20 @@ export default function NotificationSettings({ language, promptOnMissing = false
         void savePreferences({ ...preferences, [key]: enabled });
     };
 
+    const rememberPromptResponse = () => {
+        setIsPromptDismissed(true);
+        try {
+            localStorage.setItem(getPromptResponseKey(userId), 'true');
+        } catch (storageError) {
+            console.error('Failed to remember notification prompt response:', storageError);
+        }
+    };
+
     if (promptOnMissing) {
         const shouldPrompt = !isLoading
             && isSupported
             && !isPromptDismissed
+            && !hasAnsweredBrowserPermission(permission)
             && (!preferences.notifyMessages || !preferences.dailyListingReminder);
 
         if (!shouldPrompt) return null;
@@ -164,7 +186,7 @@ export default function NotificationSettings({ language, promptOnMissing = false
                     <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                         <button
                             type="button"
-                            onClick={() => setIsPromptDismissed(true)}
+                            onClick={rememberPromptResponse}
                             disabled={isSaving}
                             className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-dark-border dark:text-dark-text dark:hover:bg-dark-bg"
                         >
@@ -172,7 +194,10 @@ export default function NotificationSettings({ language, promptOnMissing = false
                         </button>
                         <button
                             type="button"
-                            onClick={() => void savePreferences({ notifyMessages: true, dailyListingReminder: true })}
+                            onClick={() => {
+                                rememberPromptResponse();
+                                void savePreferences({ notifyMessages: true, dailyListingReminder: true });
+                            }}
                             disabled={isSaving || permission === 'denied'}
                             className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50"
                         >

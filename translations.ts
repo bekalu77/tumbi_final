@@ -294,7 +294,7 @@ export const translations = {
     notificationSettingsTitle: 'የግፊት ማሳወቂያ ቅንብሮች',
     notificationSettingsDescription: 'ይህ መሣሪያ የሚቀበላቸውን ማሳወቂያዎች ይምረጡ። ማሳወቂያዎች አማራጭ ናቸው።',
     pushOptInTitle: 'ሁለቱንም ማሳወቂያዎች ያብሩ?',
-    pushOptInDescription: 'በዚህ መሣሪያ ላይ የአዲስ መልዕክት ማሳወቂያዎችን እና የዕለታዊ አዳዲስ ዝርዝሮች ማሳሰቢያን ያብሩ። አሳሹ ማሳወቂያዎችን እንዲፈቅዱ ይጠይቅዎታል።',
+    pushOptInDescription: 'አዳዳስ ምርቶችና አገልግሎቶች ቶሎ እንዲደርስዎ እባክዎን ማስታወቂያውን ያብሩ ',
     enableBothNotifications: 'ሁለቱንም ያብሩ',
     notNow: 'አሁን አይደለም',
     newMessageNotifications: 'ለአዲስ መልዕክት ማሳወቂያ',

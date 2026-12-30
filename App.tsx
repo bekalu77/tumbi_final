@@ -5,7 +5,7 @@ import { Listing, ViewState, User, ChatSession, CompanySummary, SponsorAd } from
 import { ListingCard, CompanyCard, AddListingForm, DetailView, SavedView, MessagesView, ProfileView, AuthModal, ChatConversationView, EditProfileModal, VendorProfileView, MaintenanceView, AboutModal, RecentlyAddedSection, DesktopSidebar, AdBanner } from './components/Components';
 import AdminAdsManager from './components/AdminAdsManager';
 import AdminNewsManager from './components/AdminNewsManager';
-import { NewsArticleView, NewsListView } from './components/NewsViews';
+import { NewsArticleView, NewsHomeSection, NewsListView } from './components/NewsViews';
 import ThemeToggle from './components/ThemeToggle';
 import NotificationSettings from './components/NotificationSettings';
 
@@ -22,6 +22,24 @@ const isLocal = window.location.hostname === 'localhost' || window.location.host
 const API_URL = import.meta.env.VITE_API_URL || (isLocal ? "http://localhost:8787" : "https://tumbi-backend.bekalu77.workers.dev");
 
 const PAGE_SIZE = 12;
+const PWA_INSTALLED_STORAGE_KEY = 'tumbi:pwa-installed';
+
+function isPwaInstallationRemembered(): boolean {
+  try {
+    return localStorage.getItem(PWA_INSTALLED_STORAGE_KEY) === 'true';
+  } catch (storageError) {
+    console.error('Failed to read PWA installation state:', storageError);
+    return false;
+  }
+}
+
+function rememberPwaInstallation(): void {
+  try {
+    localStorage.setItem(PWA_INSTALLED_STORAGE_KEY, 'true');
+  } catch (storageError) {
+    console.error('Failed to remember PWA installation state:', storageError);
+  }
+}
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -32,7 +50,7 @@ export default function App() {
   const [showAbout, setShowAbout] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const [isInstalled, setIsInstalled] = useState(false);
+  const [isInstalled, setIsInstalled] = useState(isPwaInstallationRemembered);
   const [showInstallPrompt, setShowInstallPrompt] = useState(false);
   const [showInstallInstructions, setShowInstallInstructions] = useState(false);
   const [dismissedInstall, setDismissedInstall] = useState(false);
@@ -537,10 +555,15 @@ export default function App() {
   useEffect(() => {
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
+      if (isPwaInstallationRemembered()) {
+        setIsInstalled(true);
+        return;
+      }
       setDeferredPrompt(e);
       setShowInstallPrompt(true);
     };
     const handleAppInstalled = () => {
+      rememberPwaInstallation();
       setIsInstalled(true);
       setDeferredPrompt(null);
       setShowInstallPrompt(false);
@@ -551,8 +574,10 @@ export default function App() {
         || window.matchMedia('(display-mode: fullscreen)').matches
         || window.matchMedia('(display-mode: window-controls-overlay)').matches
         || (navigator as any).standalone === true;
-      setIsInstalled(standalone);
-      if (standalone) setShowInstallPrompt(false);
+      if (standalone) rememberPwaInstallation();
+      const installed = standalone || isPwaInstallationRemembered();
+      setIsInstalled(installed);
+      if (installed) setShowInstallPrompt(false);
     };
 
     const ua = navigator.userAgent;
@@ -591,6 +616,7 @@ export default function App() {
     const choiceResult = await installPrompt.userChoice;
     setDeferredPrompt(null);
     if (choiceResult.outcome === 'accepted') {
+      rememberPwaInstallation();
       setIsInstalled(true);
       setShowInstallPrompt(false);
     } else {
@@ -776,7 +802,7 @@ export default function App() {
   return (
     <div className={`min-h-screen bg-gray-50 dark:bg-dark-bg pb-24 transition-colors duration-300`}>
         {showAuth && <AuthModal onClose={() => setShowAuth(false)} onAuthSuccess={handleAuthSuccess} language={language} />}
-        {user && !isUserLoading && <NotificationSettings language={language} promptOnMissing />}
+        {user && !isUserLoading && <NotificationSettings language={language} promptOnMissing userId={String(user.id)} />}
         {showEditProfile && user && <EditProfileModal user={user} onClose={() => setShowEditProfile(false)} onSave={handleSaveProfile} language={language} />}
         {showAbout && <AboutModal onClose={() => setShowAbout(false)} language={language} />}
         {viewState === 'chat-conversation' && activeChat && user && <ChatConversationView session={activeChat} user={user} onBack={() => { setActiveChat(null); setViewState(chatReturnView); }} language={language} />}
@@ -936,9 +962,9 @@ export default function App() {
             </div>
         )}
 
-        <main className="max-w-7xl mx-auto px-4 py-8">
+        <main className={`${viewState === 'home' ? 'max-w-[1600px]' : 'max-w-7xl'} mx-auto px-4 py-8`}>
             {viewState === 'home' && (
-                <div className="flex flex-col lg:flex-row gap-8">
+                <div className="flex flex-col gap-8 lg:flex-row 2xl:gap-10">
                     <DesktopSidebar
                         selectedMainCategory={selectedMainCategory}
                         onSelectMain={(slug) => {
@@ -951,13 +977,13 @@ export default function App() {
                     />
 
                     <div className="flex-1 min-w-0 min-h-[500px]">
-                        <div className="mb-4 flex justify-end">
+                        <div className="mb-4 flex justify-end lg:hidden">
                             <button
                                 onClick={() => openNewsList()}
                                 className="inline-flex items-center gap-2 rounded-xl border border-tumbi-200 bg-white px-4 py-2.5 text-sm font-bold text-tumbi-700 shadow-sm transition hover:bg-tumbi-50 dark:border-tumbi-900/50 dark:bg-dark-card dark:text-tumbi-400 dark:hover:bg-dark-bg"
                             >
                                 <NewspaperIcon className="h-5 w-5" />
-                                {t.constructionNews}
+                                <span>{t.constructionNews}</span>
                             </button>
                         </div>
                         {!isFilterActive && recentListings.length > 0 && (
@@ -966,6 +992,16 @@ export default function App() {
                                 onOpenListing={openListing}
                                 language={language}
                             />
+                        )}
+                        {!isFilterActive && (
+                            <div className="hidden lg:block">
+                                <NewsHomeSection
+                                    apiUrl={API_URL}
+                                    language={language}
+                                    onOpenArticle={openNewsArticle}
+                                    onOpenNews={() => openNewsList()}
+                                />
+                            </div>
                         )}
 
                         {currentSponsorAd && (
@@ -1048,7 +1084,7 @@ export default function App() {
                                 </div>
                               </section>
                             )}
-                            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                            <div className="grid grid-cols-2 gap-3 animate-in fade-in slide-in-from-bottom-4 duration-500 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                               {listings.map(item => (
                                 <ListingCard
                                   key={item.id}

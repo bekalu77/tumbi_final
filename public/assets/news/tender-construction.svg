@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="120" y1="30" x2="1460" y2="880" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#102B43"/>
+      <stop offset=".58" stop-color="#1D6A75"/>
+      <stop offset="1" stop-color="#E9A44A"/>
+    </linearGradient>
+    <linearGradient id="building" x1="560" y1="260" x2="1100" y2="850" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F7F1DE"/>
+      <stop offset="1" stop-color="#A8C6BC"/>
+    </linearGradient>
+    <linearGradient id="ground" x1="750" y1="650" x2="750" y2="900" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#294F52"/>
+      <stop offset="1" stop-color="#102B3B"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1600v900H0z"/>
+  <circle cx="1260" cy="210" r="95" fill="#F5C675" opacity=".8"/>
+  <path d="M0 570 275 420l245 150 280-215 285 215 210-130 305 150v310H0z" fill="#315966" opacity=".55"/>
+  <path d="M0 700 330 540l235 140 270-180 270 180 230-150 265 160v210H0z" fill="#244B50"/>
+  <path d="M0 745h1600v155H0z" fill="url(#ground)"/>
+  <path d="M560 760V360l270-115 270 115v400z" fill="url(#building)" stroke="#E8E2CD" stroke-width="12"/>
+  <path d="M830 245v515M560 495h540M560 625h540" stroke="#688D88" stroke-width="12" opacity=".8"/>
+  <path d="M620 405h130v78H620zM910 405h130v78H910zM620 535h130v76H620zM910 535h130v76H910z" fill="#83BAC0"/>
+  <path d="M780 640h100v120H780z" fill="#D7974B"/>
+  <path d="M465 760h765M475 350l355-150 355 150M830 197v-92m-320 4h635m-564 0-70 46m557-46 70 46M510 201v177m640-177v177" stroke="#F3D28F" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M830 105h-48m48 0h48m-48 0v92m0 0-47 62m47-62 48 62" stroke="#F3D28F" stroke-width="12" stroke-linecap="round"/>
+  <path d="M355 760v-70l95-55 94 55v70m-150-70h112m-78 70v-44h48v44" stroke="#F4C875" stroke-width="10" stroke-linejoin="round" opacity=".9"/>
+  <path d="M1295 760v-106l82-48 83 48v106m-133-104h101m-67 104v-62h42v62" stroke="#F4C875" stroke-width="10" stroke-linejoin="round" opacity=".9"/>
+  <path d="M0 820h1600" stroke="#D3A45D" stroke-width="4" opacity=".55"/>
+</svg>

@@ -230,6 +230,18 @@ function yamlString(value: string): string {
     return JSON.stringify(value);
 }
 
+function getTenderImage(summary: TenderSummary): string {
+    const text = `${summary.title} ${summary.summary} ${summary.contentMarkdown}`.toLowerCase();
+    const image = /\b(potato|agricultur|farm|irrigat|greenhouse|grain|crop|livestock)\b/.test(text)
+        ? 'tender-agriculture.svg'
+        : /\b(road|bridge|culvert|pavement|asphalt|drainage|water supply)\b/.test(text)
+            ? 'tender-infrastructure.svg'
+            : /\b(supply|equipment|machinery|vehicle|generator|solar|furniture|computer)\b/.test(text)
+                ? 'tender-equipment.svg'
+                : 'tender-construction.svg';
+    return `https://www.tumbi.com.et/assets/news/${image}`;
+}
+
 async function makeArticleKey(summary: TenderSummary, post: TelegramPost): Promise<string> {
     const normalizedIdentity = (summary.reference || summary.title)
         .normalize('NFKD')
@@ -257,6 +269,7 @@ function buildArticle(summary: TenderSummary, post: TelegramPost, publishedDate:
         `summary: ${yamlString(summary.summary)}`,
         'author: "Tumbi"',
         'type: tender',
+        `image: ${yamlString(getTenderImage(summary))}`,
         '---',
         '',
         summary.contentMarkdown,
